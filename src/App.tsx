@@ -561,7 +561,7 @@ function App() {
     const vehicle=data.vehicles.find(v=>v.id===r.vehicle_id)
     const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,ch=>(({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' } as Record<string,string>)[ch]||ch))
     const items=JSON.parse(String(r.items||'[]')) as {type:'product'|'service';id:string;quantity:number;price:number}[]
-    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${esc(r.id.slice(0,8))}</title><style>body{font:14px Arial,sans-serif;margin:35px;color:#202a38}h1{color:#263c74}table{width:100%;border-collapse:collapse;margin:25px 0}td,th{padding:10px;border:1px solid #ccd3e0;text-align:left}th{background:#eef2fa}.total{text-align:right;font-size:20px}</style></head><body><h1>${esc(shopName)} — Orçamento</h1><p>Número: ${esc(r.id.slice(0,8))} · Emissão: ${new Date().toLocaleDateString('pt-BR')}</p><p>Cliente: ${esc(customer?.name||'Não informado')} · Veículo: ${esc(vehicle?.plate||'Não informado')}</p><table><tr><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr>${items.map(i=>`<tr><td>${esc((i.type==='product'?data.products:data.services).find(x=>x.id===i.id)?.name||'Item')}</td><td>${i.quantity}</td><td>${currency(i.price)}</td><td>${currency(i.price*i.quantity)}</td></tr>`).join('')}</table><p>Desconto: ${currency(Number(r.discount||0))}</p><p class="total"><b>Total: ${currency(Number(r.amount||0))}</b></p><p>${esc(r.notes||'')}</p><p>Proposta sujeita à aprovação do cliente. Não substitui nota fiscal.</p></body></html>`
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Orçamento ${esc(r.id.slice(0,8))}</title><style>body{font:14px Arial,sans-serif;margin:35px;color:#272424}h1{color:#bf1827}table{width:100%;border-collapse:collapse;margin:25px 0}td,th{padding:10px;border:1px solid #d7d5d5;text-align:left}th{background:#f5f3f4}.total{text-align:right;font-size:20px}</style></head><body><h1>${esc(shopName)} — Orçamento</h1><p>Número: ${esc(r.id.slice(0,8))} · Emissão: ${new Date().toLocaleDateString('pt-BR')}</p><p>Cliente: ${esc(customer?.name||'Não informado')} · Veículo: ${esc(vehicle?.plate||'Não informado')}</p><table><tr><th>Descrição</th><th>Qtd.</th><th>Unitário</th><th>Total</th></tr>${items.map(i=>`<tr><td>${esc((i.type==='product'?data.products:data.services).find(x=>x.id===i.id)?.name||'Item')}</td><td>${i.quantity}</td><td>${currency(i.price)}</td><td>${currency(i.price*i.quantity)}</td></tr>`).join('')}</table><p>Desconto: ${currency(Number(r.discount||0))}</p><p class="total"><b>Total: ${currency(Number(r.amount||0))}</b></p><p>${esc(r.notes||'')}</p><p>Proposta sujeita à aprovação do cliente. Não substitui nota fiscal.</p></body></html>`
   }
   function printQuote(r:RecordItem){const popup=window.open('','_blank');if(!popup){alert('Permita pop-ups para salvar PDF');return}popup.document.write(quoteHtml(r));popup.document.close();popup.focus();popup.print()}
   // Gera um PDF real a partir de canvas, preservando acentos sem bibliotecas externas.
@@ -577,7 +577,7 @@ function App() {
 if (!ctx) throw new Error('Canvas indisponível')
     const pdfCtx: CanvasRenderingContext2D = ctx
 let y = 0
-    function textLine(value:string,x:number,yy:number,size=25,bold=false,color='#202a38'){
+    function textLine(value:string,x:number,yy:number,size=25,bold=false,color='#272424'){
       pdfCtx.fillStyle=color;pdfCtx.font=`${bold?'bold ':''}${size}px Arial, sans-serif`;pdfCtx.fillText(value,x,yy)
     }
     function wrap(value:string,maxWidth:number,size=24,bold=false):string[]{
@@ -595,13 +595,13 @@ let y = 0
     }
     function addPage(){
       ctx.fillStyle='#ffffff';ctx.fillRect(0,0,width,height)
-      ctx.fillStyle='#263c74';ctx.fillRect(0,0,width,12)
+      ctx.fillStyle='#bf1827';ctx.fillRect(0,0,width,12)
       y=104
-      textLine(`${shopName} — ${pdfData?.title || 'Orçamento'}`,margin,y,37,true,'#263c74');y+=58
+      textLine(`${shopName} — ${pdfData?.title || 'Orçamento'}`,margin,y,37,true,'#bf1827');y+=58
       textLine(`Nº ${r.id.slice(0,8)}  •  Emissão: ${new Date(r.created_at||Date.now()).toLocaleDateString('pt-BR')}`,margin,y,23);y+=44
       for(const line of wrap(`Cliente: ${customer?.name||'Não informado'}  •  Veículo: ${vehicle?.plate||'Não informado'}`,right-margin,23)){textLine(line,margin,y,23);y+=34}
       y+=30
-      ctx.fillStyle='#eef2fa';ctx.fillRect(margin,y,right-margin,53)
+      ctx.fillStyle='#f5f3f4';ctx.fillRect(margin,y,right-margin,53)
       textLine('Descrição',margin+12,y+35,23,true);textLine('Qtd.',730,y+35,23,true);textLine('Unitário',842,y+35,23,true);textLine('Total',1054,y+35,23,true)
       y+=53
     }
@@ -616,7 +616,7 @@ let y = 0
       const lines=wrap(item.name,600,23)
       const rowHeight=Math.max(57,lines.length*32+24)
       if(y+rowHeight>height-270){finishPage();addPage()}
-      ctx.strokeStyle='#ccd3e0';ctx.strokeRect(margin,y,right-margin,rowHeight)
+      ctx.strokeStyle='#d7d5d5';ctx.strokeRect(margin,y,right-margin,rowHeight)
       lines.forEach((line,i)=>textLine(line,margin+12,y+35+i*32,23))
       textLine(String(item.quantity),730,y+35,23)
       textLine(currency(item.price),842,y+35,23)
@@ -625,7 +625,7 @@ let y = 0
     }
     if(y>height-350){finishPage();addPage()}
     y+=55;textLine(`Desconto: ${currency(pdfData?.discount ?? Number(r.discount||0))}`,margin,y,24);y+=54
-    textLine(`Total: ${currency(pdfData?.total ?? Number(r.amount||0))}`,right-440,y,32,true,'#263c74');y+=60
+    textLine(`Total: ${currency(pdfData?.total ?? Number(r.amount||0))}`,right-440,y,32,true,'#bf1827');y+=60
     for(const line of wrap(pdfData?.notes ?? String(r.notes||''),right-margin,23)){if(y>height-140){finishPage();addPage()}textLine(line,margin,y,23);y+=35}
     y+=30
     textLine(pdfData ? 'Documento informativo. Não substitui nota fiscal.' : 'Proposta sujeita à aprovação do cliente. Não substitui nota fiscal.',margin,y,21)
@@ -1300,7 +1300,7 @@ const { data: saved, error } = await q.select('*').single()
 
       <div className="brand"><div className="brand-symbol"><Gauge size={24}/></div><div><strong>AUTO<span>PERFORMANCE</span></strong><small>GESTÃO INTELIGENTE</small></div><button className="mobile-close" onClick={() => setSidebar(false)}><X size={20}/></button></div>
 
-      <div className="tenant"><div className="tenant-avatar">AP</div><div className="tenant-text"><strong>{shopName}</strong><small>Minha empresa <ChevronDown size={12}/></small></div></div>
+      <div className="tenant"><div className="tenant-avatar">{ /aldeir/i.test(shopName) ? <img className="ap-tenant-logo" src={`${import.meta.env.BASE_URL}aldeir-logo.webp`} alt="Aldeir Auto Som"/> : 'AP' }</div><div className="tenant-text"><strong>{shopName}</strong><small>Minha empresa <ChevronDown size={12}/></small></div></div>
 
       <nav>{['PAINEL', 'GESTÃO', 'OPERAÇÃO', 'FINANCEIRO', 'INTELIGÊNCIA', 'RH', 'SISTEMA'].map(g => <div className="nav-group" key={g}><div className="nav-heading">{g}</div>{modules.filter(m => m.group === g && can(m.key)).map(m => { const Icon = m.icon; return <button key={m.key} className={`nav-item ${page === m.key ? 'active' : ''}`} onClick={() => navigate(m.key)}><Icon size={18}/><span>{m.label}</span>{m.key==='receivables'&&receivableAlerts.overdue+receivableAlerts.soon>0&&<span className={'ap-debt-nav-count '+(receivableAlerts.overdue?'is-overdue':'')}>{receivableAlerts.overdue+receivableAlerts.soon}</span>}{page === m.key && <span className="nav-dot"/>}</button> })}</div>)}</nav>
 
@@ -1343,8 +1343,8 @@ const { data: saved, error } = await q.select('*').single()
           </div>
 
           {can('receivables')&&receivableAlerts.overdue+receivableAlerts.soon>0&&<button type="button" className={'ap-debt-banner '+(receivableAlerts.overdue?'is-overdue':'is-soon')} onClick={()=>navigate('receivables')}><span className="ap-debt-banner-icon">{receivableAlerts.overdue?<Flame size={24}/>:<BellRing size={24}/>}</span><span><strong>{receivableAlerts.overdue?'Cobranças vencidas exigem atenção':'Cobranças próximas do vencimento'}</strong><small>{receivableAlerts.overdue} vencidas · {receivableAlerts.soon} vencendo em até 5 dias · {receivableAlerts.total} em aberto</small></span><span className="ap-debt-banner-link">Ver cobranças →</span></button>}
-          <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Desempenho financeiro</h3><p>Vendas e despesas por dia · últimos 7 dias</p></div><span className="legend"><i style={{background:'#34d399'}}/> Vendas <i style={{background:'#fb7185',marginLeft:8}}/> Despesas</span></div><div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} barGap={4}><CartesianGrid stroke="#242d43" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="name" stroke="#7885a2" tickLine={false} axisLine={false}/><YAxis stroke="#7885a2" tickLine={false} axisLine={false} width={48}/><Tooltip cursor={{ fill: 'transparent' }} contentStyle={{background:'#172037',border:'1px solid #34415d',borderRadius:12}} formatter={(v) => currency(Number(v))}/><Bar dataKey="vendas" name="Vendas" fill="#34d399" radius={[5,5,0,0]} maxBarSize={28}/><Bar dataKey="despesas" name="Despesas" fill="#fb7185" radius={[5,5,0,0]} maxBarSize={28}/></BarChart></ResponsiveContainer></div></section>
-            <section className="panel goal-panel"><div className="panel-head"><div><h3>Meta de faturamento</h3><p>Objetivo do mês atual</p></div><Target size={19} className="muted-icon"/></div><div className="goal-ring" style={{background:`conic-gradient(#5b8cff ${goalPct}%, #27314a ${goalPct}% 100%)`}}><div><strong>{monthlyGoal ? `${goalPct.toFixed(0)}%` : "—"}</strong><small>{monthlyGoal ? "atingido" : "Sem meta definida"}</small></div></div><div className="goal-values"><span>{currency(revenue)}</span><span>{monthlyGoal ? currency(monthlyGoal) : 'Meta não definida'}</span></div><div className="progress-track"><div style={{width:`${goalPct}%`}}/></div><button className="text-action" onClick={() => navigate('goals')}>{monthlyGoal ? 'Gerenciar metas' : 'Definir primeira meta'} →</button></section></div>
+          <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Desempenho financeiro</h3><p>Vendas e despesas por dia · últimos 7 dias</p></div><span className="legend"><i style={{background:'#34d399'}}/> Vendas <i style={{background:'#fb7185',marginLeft:8}}/> Despesas</span></div><div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} barGap={4}><CartesianGrid stroke="#2d2a2a" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="name" stroke="#908a8b" tickLine={false} axisLine={false}/><YAxis stroke="#908a8b" tickLine={false} axisLine={false} width={48}/><Tooltip cursor={{ fill: 'transparent' }} contentStyle={{background:'#231f20',border:'1px solid #4b4646',borderRadius:12}} formatter={(v) => currency(Number(v))}/><Bar dataKey="vendas" name="Vendas" fill="#34d399" radius={[5,5,0,0]} maxBarSize={28}/><Bar dataKey="despesas" name="Despesas" fill="#fb7185" radius={[5,5,0,0]} maxBarSize={28}/></BarChart></ResponsiveContainer></div></section>
+            <section className="panel goal-panel"><div className="panel-head"><div><h3>Meta de faturamento</h3><p>Objetivo do mês atual</p></div><Target size={19} className="muted-icon"/></div><div className="goal-ring" style={{background:`conic-gradient(#ed6d79 ${goalPct}%, #322e2f ${goalPct}% 100%)`}}><div><strong>{monthlyGoal ? `${goalPct.toFixed(0)}%` : "—"}</strong><small>{monthlyGoal ? "atingido" : "Sem meta definida"}</small></div></div><div className="goal-values"><span>{currency(revenue)}</span><span>{monthlyGoal ? currency(monthlyGoal) : 'Meta não definida'}</span></div><div className="progress-track"><div style={{width:`${goalPct}%`}}/></div><button className="text-action" onClick={() => navigate('goals')}>{monthlyGoal ? 'Gerenciar metas' : 'Definir primeira meta'} →</button></section></div>
 
           <div className="ap-stock-dashboard">
             <div className="panel ap-stock-dashboard-inner"><div className="panel-head"><div><h3>Inteligência de produtos e estoque</h3><p>Indicadores reais do catálogo e das vendas do período</p></div><button className="text-action" onClick={()=>navigate('inventory')}>Gerenciar estoque →</button></div>
@@ -1412,7 +1412,7 @@ const { data: saved, error } = await q.select('*').single()
 
     </div>
 
-    {celebrate && <div aria-hidden="true" className="ap-celebration">{Array.from({length:32},(_,i)=><span key={i} style={{left:`${(i*37)%100}%`,animationDelay:`${(i%7)*0.09}s`,background:['#6678ff','#a56cff','#35e1cc','#ffc857'][i%4]}} />)}</div>}
+    {celebrate && <div aria-hidden="true" className="ap-celebration">{Array.from({length:32},(_,i)=><span key={i} style={{left:`${(i*37)%100}%`,animationDelay:`${(i%7)*0.09}s`,background:['#ee7782','#ef7c86','#35e1cc','#ffc857'][i%4]}} />)}</div>}
     {paySale && <div className="modal-backdrop"><div className="modal" style={{maxWidth:650,padding:22}}><h2>Finalizar venda da OS</h2><p>Valor aprovado: <strong>{currency(number(paySale.amount))}</strong>. O caixa só será atualizado após a confirmação.</p>
       <label style={{display:'block',marginTop:10}}>Condição<select className="select" value={osInvoiceMode?'term':'immediate'} onChange={e=>setOsInvoiceMode(e.target.value==='term')}><option value="immediate">Recebimento imediato</option><option value="term">Faturar a prazo</option></select></label>{osInvoiceMode&&<div className="form-grid"><label>Vencimento *<input type="date" min={today()} value={osDueDate} onChange={e=>setOsDueDate(e.target.value)}/></label><label>Número da NF<input value={osInvoiceNumber} onChange={e=>setOsInvoiceNumber(e.target.value)}/></label></div>}<div className="form-grid">{!osInvoiceMode&&<label>Forma de pagamento<select className="select" value={payMethod} onChange={e=>{setPayMethod(e.target.value);setPayBrand('');setPayInstallments('1')}}><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="debit">Débito</option><option value="credit">Crédito</option></select></label>}
       {!osInvoiceMode&&['credit','debit'].includes(payMethod)&&<label>Bandeira<select className="select" value={payBrand} onChange={e=>setPayBrand(e.target.value)}><option value="">Selecione</option><option value="visa">Visa</option><option value="mastercard">Mastercard</option><option value="elo">Elo</option><option value="amex">Amex</option><option value="other">Outra</option></select></label>}

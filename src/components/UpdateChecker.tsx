@@ -58,7 +58,7 @@ export default function UpdateChecker() {
         maxWidth: 360,
         padding: 20,
         borderRadius: 14,
-        background: '#172033',
+        background: '#211e1e',
         color: '#fff',
         boxShadow: '0 12px 40px rgba(0,0,0,.25)',
       }}
@@ -74,7 +74,7 @@ export default function UpdateChecker() {
         type="button"
         onClick={() => window.location.reload()}
         style={{
-          background: '#2563eb',
+          background: '#e52b3c',
           color: '#fff',
           border: 0,
           borderRadius: 8,

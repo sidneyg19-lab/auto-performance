@@ -111,7 +111,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   // Recovery takes precedence even when Supabase automatically establishes a temporary session.
   if (view === 'reset') return <main style={styles.screen}><form onSubmit={handleReset} style={styles.card}>
-    <div style={styles.logo}>AP</div><h1 style={styles.heading}>Nova senha</h1>
+    <div style={styles.logo}><img src={`${import.meta.env.BASE_URL}aldeir-logo.webp`} alt="Aldeir Auto Som" style={{width: '100%', height: '100%', objectFit: 'contain'}}/></div><h1 style={styles.heading}>Nova senha</h1>
     <p style={styles.subtitle}>Cadastre sua nova senha para acessar o Auto Performance.</p>
     <label style={styles.label} htmlFor="reset-password">Nova senha</label>
     <input id="reset-password" style={styles.input} type="password" autoComplete="new-password" required minLength={8} value={newPassword} onChange={e => setNewPassword(e.target.value)}/>
@@ -124,7 +124,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   </form></main>
 
   if (!session) return <main style={styles.screen}><form onSubmit={view === 'forgot' ? handleForgot : handleLogin} style={styles.card}>
-    <div style={styles.logo}>AP</div><h1 style={styles.heading}>Auto Performance</h1>
+    <div style={styles.logo}><img src={`${import.meta.env.BASE_URL}aldeir-logo.webp`} alt="Aldeir Auto Som" style={{width: '100%', height: '100%', objectFit: 'contain'}}/></div><h1 style={styles.heading}>Auto Performance</h1>
     <p style={styles.subtitle}>{view === 'forgot' ? 'Informe seu e-mail para recuperar a senha.' : 'Gestão inteligente para seu negócio'}</p>
     <label style={styles.label} htmlFor="auth-email">E-mail</label>
     <input id="auth-email" style={styles.input} type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)}/>
@@ -148,14 +148,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 }
 
 const styles: Record<string, CSSProperties> = {
-  screen: { minHeight: '100vh', background: '#090f20', color: '#f1f5ff', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'Inter, system-ui, sans-serif' },
-  card: { width: '100%', maxWidth: 410, padding: 36, borderRadius: 20, background: '#151f36', border: '1px solid #293957', display: 'flex', flexDirection: 'column', gap: 14 },
-  logo: { width: 52, height: 52, borderRadius: 15, background: 'linear-gradient(135deg,#338bff,#8b4cff)', display: 'grid', placeItems: 'center', fontWeight: 800 },
+  screen: { minHeight: '100vh', background: '#121011', color: '#f8f8f8', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, fontFamily: 'Inter, system-ui, sans-serif' },
+  card: { width: '100%', maxWidth: 440, padding: 36, borderRadius: 20, boxShadow: '0 24px 80px #0008', background: '#221e1f', border: '1px solid #393434', display: 'flex', flexDirection: 'column', gap: 14 },
+  logo: { width: '100%', height: 108, borderRadius: 12, background: '#080808', overflow: 'hidden', display: 'grid', placeItems: 'center' },
   heading: { fontSize: 28, margin: 0, color: '#fff' },
-  subtitle: { color: '#9cacc9', fontSize: 14, marginBottom: 12 },
-  label: { fontSize: 13, color: '#c2d0e8' },
-  input: { padding: 13, borderRadius: 9, border: '1px solid #354765', background: '#0d1629', color: '#fff', fontSize: 15 },
-  button: { padding: 14, border: 0, borderRadius: 10, background: 'linear-gradient(90deg,#348bff,#7953f8)', color: '#fff', fontWeight: 700, cursor: 'pointer', marginTop: 12 },
-  link: { background: 'transparent', border: 0, color: '#a9c5ff', cursor: 'pointer', padding: 8, fontSize: 14 },
-  error: { color: '#ff8e9b', fontSize: 13 }, notice: { color: '#a9c5ff', fontSize: 13 },
+  subtitle: { color: '#b5b0b0', fontSize: 14, marginBottom: 12 },
+  label: { fontSize: 13, color: '#d7d3d3' },
+  input: { padding: 13, borderRadius: 9, border: '1px solid #504a4b', background: '#181616', color: '#fff', fontSize: 15 },
+  button: { padding: 14, border: 0, borderRadius: 10, background: 'linear-gradient(90deg,#e94a59,#eb606c)', color: '#fff', fontWeight: 700, cursor: 'pointer', marginTop: 12 },
+  link: { background: 'transparent', border: 0, color: '#d6d2d2', cursor: 'pointer', padding: 8, fontSize: 14 },
+  error: { color: '#ff8e9b', fontSize: 13 }, notice: { color: '#d6d2d2', fontSize: 13 },
 }

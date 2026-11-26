@@ -4,8 +4,8 @@ import { supabase } from '../lib/supabase'
 
 type Profile = { full_name: string | null; phone: string | null; avatar_path: string | null }
 const bucket = 'user-avatars'
-const buttonStyle: CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', border: 0, borderRadius: 10, background: 'transparent', color: '#e7eeff', textAlign: 'left', cursor: 'pointer', fontSize: 14 }
-const inputStyle: CSSProperties = { width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 9, border: '1px solid #354765', background: '#0d1629', color: '#fff' }
+const buttonStyle: CSSProperties = { width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', border: 0, borderRadius: 10, background: 'transparent', color: '#f4f2f2', textAlign: 'left', cursor: 'pointer', fontSize: 14 }
+const inputStyle: CSSProperties = { width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 9, border: '1px solid #504a4b', background: '#181616', color: '#fff' }
 
 export default function UserAccountMenu() {
   const [userId, setUserId] = useState('')
@@ -102,27 +102,27 @@ export default function UserAccountMenu() {
 
   const initials = (profile.full_name || email || 'U').split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('')
   return <div style={{ position: 'relative' }}>
-    <button type="button" onClick={() => { setOpen(v => !v); setMessage('') }} aria-label="Abrir minha conta" aria-expanded={open} style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: '#c8d4ef' }}>
+    <button type="button" onClick={() => { setOpen(v => !v); setMessage('') }} aria-label="Abrir minha conta" aria-expanded={open} style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, color: '#dddada' }}>
       <span className="user-avatar" style={{ overflow: 'hidden', display: 'grid', placeItems: 'center' }}>{avatarUrl ? <img src={avatarUrl} alt="Minha foto" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initials}</span>
       <ChevronDown size={14}/>
     </button>
     {open && <>
       <button type="button" aria-label="Fechar menu da conta" onClick={() => setOpen(false)} style={{ position: 'fixed', inset: 0, background: 'transparent', border: 0, zIndex: 100 }} />
-      <section aria-label="Minha conta" style={{ position: 'absolute', top: 'calc(100% + 12px)', right: 0, zIndex: 101, width: 'min(330px, calc(100vw - 28px))', maxHeight: 'min(75vh, 650px)', overflowY: 'auto', borderRadius: 16, background: '#151f36', border: '1px solid #354765', boxShadow: '0 18px 55px #0009', padding: 12, color: '#e7eeff' }}>
+      <section aria-label="Minha conta" style={{ position: 'absolute', top: 'calc(100% + 12px)', right: 0, zIndex: 101, width: 'min(330px, calc(100vw - 28px))', maxHeight: 'min(75vh, 650px)', overflowY: 'auto', borderRadius: 16, background: '#221e1f', border: '1px solid #504a4b', boxShadow: '0 18px 55px #0009', padding: 12, color: '#f4f2f2' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8 }}>
           <span className="user-avatar" style={{ width: 48, height: 48, overflow: 'hidden', display: 'grid', placeItems: 'center' }}>{avatarUrl ? <img src={avatarUrl} alt="Minha foto" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <UserRound size={22}/>}</span>
-          <div style={{ flex: 1, minWidth: 0 }}><strong style={{ display: 'block' }}>{profile.full_name || 'Minha conta'}</strong><small style={{ display: 'block', overflowWrap: 'anywhere', color: '#9cacc9' }}>{email}</small><small style={{ color: '#9cacc9' }}>{role || 'Usuário'}</small></div>
-          <button type="button" aria-label="Fechar" onClick={() => setOpen(false)} style={{ border: 0, background: 'transparent', color: '#c8d4ef', cursor: 'pointer' }}><X size={18}/></button>
+          <div style={{ flex: 1, minWidth: 0 }}><strong style={{ display: 'block' }}>{profile.full_name || 'Minha conta'}</strong><small style={{ display: 'block', overflowWrap: 'anywhere', color: '#b5b0b0' }}>{email}</small><small style={{ color: '#b5b0b0' }}>{role || 'Usuário'}</small></div>
+          <button type="button" aria-label="Fechar" onClick={() => setOpen(false)} style={{ border: 0, background: 'transparent', color: '#dddada', cursor: 'pointer' }}><X size={18}/></button>
         </div>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={e => { void uploadPhoto(e.target.files?.[0]); e.target.value = '' }}/>
         <button type="button" disabled={busy} style={buttonStyle} onClick={() => fileRef.current?.click()}><Camera size={17}/> Enviar foto da galeria</button>
         <button type="button" style={buttonStyle} onClick={() => { setEdit(v => !v); setPasswordOpen(false) }}><UserRound size={17}/> Editar meu perfil</button>
-        {edit && <div style={{ display: 'grid', gap: 9, padding: 10 }}><label>Nome<input style={inputStyle} value={name} onChange={e => setName(e.target.value)} /></label><label>Telefone<input style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} /></label><button type="button" disabled={busy} style={{ ...buttonStyle, background: '#345be5', justifyContent: 'center' }} onClick={() => void saveProfile()}><Save size={16}/> Salvar perfil</button></div>}
+        {edit && <div style={{ display: 'grid', gap: 9, padding: 10 }}><label>Nome<input style={inputStyle} value={name} onChange={e => setName(e.target.value)} /></label><label>Telefone<input style={inputStyle} value={phone} onChange={e => setPhone(e.target.value)} /></label><button type="button" disabled={busy} style={{ ...buttonStyle, background: '#e63343', justifyContent: 'center' }} onClick={() => void saveProfile()}><Save size={16}/> Salvar perfil</button></div>}
         <button type="button" style={buttonStyle} onClick={() => { setPasswordOpen(v => !v); setEdit(false) }}><KeyRound size={17}/> Alterar senha</button>
-        {passwordOpen && <div style={{ display: 'grid', gap: 9, padding: 10 }}><label>Nova senha<input style={inputStyle} type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)}/></label><button type="button" disabled={busy} style={{ ...buttonStyle, background: '#345be5', justifyContent: 'center' }} onClick={() => void changePassword()}>Atualizar senha</button></div>}
-        <div style={{ borderTop: '1px solid #354765', margin: '8px 0' }}/>
+        {passwordOpen && <div style={{ display: 'grid', gap: 9, padding: 10 }}><label>Nova senha<input style={inputStyle} type="password" autoComplete="new-password" value={newPassword} onChange={e => setNewPassword(e.target.value)}/></label><button type="button" disabled={busy} style={{ ...buttonStyle, background: '#e63343', justifyContent: 'center' }} onClick={() => void changePassword()}>Atualizar senha</button></div>}
+        <div style={{ borderTop: '1px solid #504a4b', margin: '8px 0' }}/>
         <button type="button" disabled={busy} style={{ ...buttonStyle, color: '#ff9ea8' }} onClick={() => void logout()}><LogOut size={17}/> Sair do sistema</button>
-        {message && <p role="status" style={{ fontSize: 12, padding: '0 10px', color: '#a9c5ff', overflowWrap: 'anywhere' }}>{message}</p>}
+        {message && <p role="status" style={{ fontSize: 12, padding: '0 10px', color: '#d6d2d2', overflowWrap: 'anywhere' }}>{message}</p>}
       </section>
     </>}
   </div>

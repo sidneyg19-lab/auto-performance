@@ -14,15 +14,18 @@ const initial: Draft = {
   guidance: 'Guarde este termo e o comprovante de compra. Em caso de problema, entre em contato com a loja.',
   accessories: []
 }
-const fieldStyle: React.CSSProperties = { background: '#0e182c', color: '#eef4ff', border: '1px solid #354666', borderRadius: 8, padding: '11px 12px', width: '100%', minWidth: 0, boxSizing: 'border-box' }
-const panelStyle: React.CSSProperties = { background: '#111d34', border: '1px solid #334461', borderRadius: 12, padding: 15, marginTop: 14 }
-const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, fontWeight: 600, color: '#bcd0ee' }
+const fieldStyle: React.CSSProperties = { background: '#1a1718', color: '#f7f6f6', border: '1px solid #514a4b', borderRadius: 8, padding: '11px 12px', width: '100%', minWidth: 0, boxSizing: 'border-box' }
+const panelStyle: React.CSSProperties = { background: '#1f1c1c', border: '1px solid #4d4748', borderRadius: 12, padding: 15, marginTop: 14 }
+const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, fontWeight: 600, color: '#d7d3d3' }
 
 export default function WarrantyDialog({ organizationId, saleId, orderId, customer, vehicle, technician, finishedAt, onClose }: Props) {
   const storageKey = `auto-performance-warranty-${orderId || `sale-${saleId}`}`
   const [draft, setDraft] = useState<Draft>(() => {
     try { const saved = localStorage.getItem(storageKey); return saved ? { ...initial, ...JSON.parse(saved) } : initial } catch { return initial }
   })
+  const [soldItems,setSoldItems]=useState<{description:string;quantity:number;unit_price:number}[]>([])
+  const [soldTotal,setSoldTotal]=useState<number|null>(null)
+  const [soldError,setSoldError]=useState('')
   const [persistError,setPersistError]=useState('')
   const [persisted,setPersisted]=useState(false)
   useEffect(()=>{let active=true;void (async()=>{
@@ -31,6 +34,17 @@ export default function WarrantyDialog({ organizationId, saleId, orderId, custom
     if(error){setPersistError(error.message);return}
     if(data?.details && typeof data.details==='object'){setDraft({...initial,...data.details as Draft});setPersisted(true)}
   })();return()=>{active=false}},[organizationId,orderId])
+  useEffect(()=>{let active=true;void (async()=>{
+    if(!organizationId||!saleId){setSoldError('Venda ainda não vinculada: valores não disponíveis.');return}
+    const [items,sale]=await Promise.all([
+      supabase.from('sale_items').select('description,quantity,unit_price').eq('organization_id',organizationId).eq('sale_id',saleId),
+      supabase.from('sales').select('total').eq('organization_id',organizationId).eq('id',saleId).maybeSingle()
+    ])
+    if(!active)return
+    if(items.error||sale.error||!sale.data){setSoldError(items.error?.message||sale.error?.message||'Venda não encontrada');return}
+    setSoldItems((items.data||[]).map(i=>({description:String(i.description||'Item'),quantity:Number(i.quantity||0),unit_price:Number(i.unit_price||0)})))
+    setSoldTotal(Number(sale.data.total||0));setSoldError('')
+  })();return()=>{active=false}},[organizationId,saleId])
   async function saveWarranty(){
     if(!draft.equipment.trim()||!draft.term.trim()){alert('Informe equipamento e prazo de garantia.');return false}
     if (!organizationId || (!orderId && !saleId)) { setPersistError('Venda ou OS não identificada.'); return false }
@@ -58,12 +72,14 @@ export default function WarrantyDialog({ organizationId, saleId, orderId, custom
     if (!draft.equipment.trim() || !draft.term.trim()) { alert('Informe o equipamento e o prazo de garantia.'); return }
     const box = (label: string, value: string) => `<div class="cell"><span class="caption">${escapeHtml(label)}</span><strong>${escapeHtml(value || 'Não informado')}</strong></div>`
     const clause = (number: string, title: string, content: string) => `<div class="clause"><b class="number">${number}</b><div><strong>${escapeHtml(title)}</strong><p>${escapeHtml(content).replace(/\n/g, '<br>')}</p></div></div>`
+    if(soldError||soldTotal===null){alert('Não foi possível conferir os valores da venda: '+(soldError||'aguarde a consulta'));return}
+    const saleRows=soldItems.map(i=>`<tr><td>${escapeHtml(i.description)}</td><td>${i.quantity}</td><td>${money(String(i.unit_price*i.quantity))}</td></tr>`).join('')
     const rows = draft.accessories.filter(a => a.name.trim()).map(a => `<tr><td>${escapeHtml(a.name)}</td><td>${escapeHtml(a.model)}</td><td>${money(a.price)}</td></tr>`).join('')
     const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Garantia ${orderId ? 'OS' : 'Venda'} ${escapeHtml((orderId || saleId).slice(0, 8))}</title><style>
-      *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#1c2a40;margin:24px;line-height:1.45}header{border-bottom:3px solid #5267e8;padding-bottom:12px;margin-bottom:18px}header small{color:#55627c}h1{font-size:22px;margin:5px 0}h2{font-size:15px;margin:21px 0 9px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cell,.clause{border:1px solid #cbd4e3;border-radius:7px;padding:11px;break-inside:avoid}.cell{min-height:59px}.caption{display:block;color:#596982;font-size:10px;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}.cell strong{font-size:12px;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd4e3;padding:9px;text-align:left}th{background:#edf1fa}.clause{display:flex;gap:12px;margin-bottom:8px}.number{background:#e9eeff;border-radius:5px;padding:7px;height:max-content}.clause p{margin:5px 0 0;white-space:normal;overflow-wrap:anywhere}.signatures{display:flex;gap:35px;margin-top:60px}.signatures div{flex:1;border-top:1px solid #444;text-align:center;padding-top:7px}.note{color:#637089;font-size:10px;margin-top:16px}@media print{@page{size:A4;margin:14mm}body{margin:0}h2{break-after:avoid}}
+      *{box-sizing:border-box}body{font:13px Arial,sans-serif;color:#292526;margin:24px;line-height:1.45}header{border-bottom:3px solid #e9515e;padding-bottom:12px;margin-bottom:18px}header small{color:#6b6667}h1{font-size:22px;margin:5px 0}h2{font-size:15px;margin:21px 0 9px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cell,.clause{border:1px solid #d9d5d6;border-radius:7px;padding:11px;break-inside:avoid}.cell{min-height:59px}.caption{display:block;color:#706b6b;font-size:10px;margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px}.cell strong{font-size:12px;overflow-wrap:anywhere}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d9d5d6;padding:9px;text-align:left}th{background:#f4f3f3}.clause{display:flex;gap:12px;margin-bottom:8px}.number{background:#f5f3f4;border-radius:5px;padding:7px;height:max-content}.clause p{margin:5px 0 0;white-space:normal;overflow-wrap:anywhere}.signatures{display:flex;gap:35px;margin-top:60px}.signatures div{flex:1;border-top:1px solid #444;text-align:center;padding-top:7px}.note{color:#787474;font-size:10px;margin-top:16px}@media print{@page{size:A4;margin:14mm}body{margin:0}h2{break-after:avoid}}
     </style></head><body><header><small>ALDEIR SOM AUTOMOTIVO</small><h1>TERMO DE GARANTIA E INSTALAÇÃO</h1><small>Documento comercial. Não substitui nota fiscal.</small></header>
     <h2>Identificação do atendimento</h2><div class="grid">${box(orderId ? 'Ordem de serviço' : 'Venda', (orderId || saleId).slice(0, 8))}${box('Data de conclusão', date)}${box('Cliente', customer)}${box('Veículo', vehicle)}${box('Instalador', technician)}${box('Equipamento', draft.equipment)}${box('Marca / modelo', draft.model)}${box('Número de série', draft.serial)}</div>
-    <h2>Produtos / opcionais</h2><table><thead><tr><th>Item</th><th>Modelo / compatibilidade</th><th>Valor</th></tr></thead><tbody>${rows || '<tr><td colspan="3">Nenhum opcional informado</td></tr>'}<tr><td colspan="2"><strong>Total dos opcionais informados</strong></td><td><strong>${money(String(total))}</strong></td></tr></tbody></table>
+    <h2>Itens da venda (valores registrados)</h2><table><thead><tr><th>Item</th><th>Quantidade</th><th>Valor</th></tr></thead><tbody>${saleRows||'<tr><td colspan="3">Sem itens detalhados</td></tr>'}<tr><td colspan="2"><strong>Total efetivo da venda (após descontos)</strong></td><td><strong>${money(String(soldTotal))}</strong></td></tr></tbody></table><h2>Opcionais informados manualmente (não somados à venda)</h2><table><thead><tr><th>Item</th><th>Modelo / compatibilidade</th><th>Valor</th></tr></thead><tbody>${rows || '<tr><td colspan="3">Nenhum opcional informado</td></tr>'}<tr><td colspan="2"><strong>Total dos opcionais informados</strong></td><td><strong>${money(String(total))}</strong></td></tr></tbody></table>
     <h2>Condições de garantia</h2>${clause('01', 'Prazo de garantia', draft.term)}${clause('02', 'Cobertura', draft.coverage)}${clause('03', 'Exclusões e limitações', draft.exclusions)}${clause('04', 'Orientações ao cliente', draft.guidance)}
     <div class="signatures"><div>Responsável pela loja</div><div>Cliente / responsável</div></div><p class="note">Emitido em ${new Date().toLocaleString('pt-BR')} pelo Auto Performance. As condições informadas não substituem os direitos legais do consumidor.</p></body></html>`
     const popup = window.open('', '_blank')
@@ -77,12 +93,13 @@ export default function WarrantyDialog({ organizationId, saleId, orderId, custom
       <div className="modal-head"><div><div className="eyebrow">DOCUMENTO DE ENTREGA</div><h2>Termo de garantia</h2></div><button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={21}/></button></div>
       <div style={{ padding: '10px 22px 22px' }}>
         <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>01 · Dados do atendimento</h3><div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
-          {([[orderId ? 'OS' : 'Venda', (orderId || saleId).slice(0,8)], ['Cliente', customer], ['Veículo', vehicle], ['Instalador', technician || 'Não informado']] as const).map(([label, value]) => <div key={label} style={{ ...fieldStyle, minHeight: 58 }}><span style={{ fontSize: 11, color: '#a8b9d6' }}>{label}</span><div style={{ marginTop: 5, overflowWrap: 'anywhere' }}>{value}</div></div>)}
+          {([[orderId ? 'OS' : 'Venda', (orderId || saleId).slice(0,8)], ['Cliente', customer], ['Veículo', vehicle], ['Instalador', technician || 'Não informado']] as const).map(([label, value]) => <div key={label} style={{ ...fieldStyle, minHeight: 58 }}><span style={{ fontSize: 11, color: '#c2bcbd' }}>{label}</span><div style={{ marginTop: 5, overflowWrap: 'anywhere' }}>{value}</div></div>)}
         </div></div>
         <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>02 · Equipamento principal</h3><div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 }}>
           {input('equipment', 'Equipamento / produto', 'Central multimídia', true)}{input('model', 'Marca / modelo', 'Ex.: Aikon / modelo')}{input('serial', 'Número de série', 'Número de série')}{input('term', 'Prazo de garantia', 'Ex.: 12 meses', true)}
         </div></div>
-        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>03 · Opcionais instalados</h3>
+        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>03 · Valores da venda</h3>{soldError?<p style={{color:'#ffb4b4'}}>{soldError}</p>:<><p>Total efetivo negociado: <strong>{soldTotal===null?'Carregando…':money(String(soldTotal))}</strong></p>{soldItems.map((i,n)=><p key={n}>{i.description} · {i.quantity} × {money(String(i.unit_price))}</p>)}</>}</div>
+        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>03A · Opcionais adicionais (informação manual)</h3>
           {draft.accessories.map((a, i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) 100px 34px', gap: 8, marginBottom: 10, alignItems: 'end' }}>
             <label style={labelStyle}>Opcional<input style={fieldStyle} value={a.name} placeholder="Moldura / chicote" onChange={e => updateAccessory(i, 'name', e.target.value)}/></label>
             <label style={labelStyle}>Modelo<input style={fieldStyle} value={a.model} placeholder="Compatibilidade" onChange={e => updateAccessory(i, 'model', e.target.value)}/></label>
@@ -94,7 +111,7 @@ export default function WarrantyDialog({ organizationId, saleId, orderId, custom
         </div>
         <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>04 · Condições da garantia</h3>
           {([['coverage', 'Cobertura'], ['exclusions', 'Exclusões e limitações'], ['guidance', 'Orientações ao cliente']] as const).map(([key, label], i) => <label key={key} style={{ ...labelStyle, marginBottom: 12 }}><span>{String(i + 2).padStart(2, '0')} · {label}</span><textarea style={{ ...fieldStyle, resize: 'vertical', fontFamily: 'inherit' }} rows={3} value={draft[key]} onChange={e => change(key, e.target.value)}/></label>)}
-          <p style={{ fontSize: 12, color: '#afbed8', margin: 0 }}>O prazo é preenchido na seção 02. Confirme as condições com a loja; o termo não elimina a garantia legal.</p>
+          <p style={{ fontSize: 12, color: '#c6c1c1', margin: 0 }}>O prazo é preenchido na seção 02. Confirme as condições com a loja; o termo não elimina a garantia legal.</p>
         </div>
         <p style={{ fontSize: 12, opacity: .85, marginTop: 12 }}>Os dados são salvos no Supabase antes de imprimir. Use Imprimir / Salvar PDF para guardar uma cópia.</p>
       </div>
