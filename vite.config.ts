@@ -20,7 +20,7 @@ function versionPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), versionPlugin()],
-  base: '/auto-performance/',
+  base: '/',
   define: {
     __APP_VERSION__: JSON.stringify(appVersion),
   },
