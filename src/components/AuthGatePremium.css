@@ -1,0 +1,22 @@
+/* Scoped to authentication only. */
+.ap-auth-screen { position:relative; isolation:isolate; overflow:hidden; box-sizing:border-box; min-height:100dvh!important; background:#08090d!important; }
+.ap-auth-screen::before,.ap-auth-screen::after { content:""; position:absolute; pointer-events:none; z-index:-1; }
+.ap-auth-screen::before { inset:-35%; background:radial-gradient(ellipse at 25% 40%,#a50025aa,transparent 36%),radial-gradient(ellipse at 75% 65%,#67101f99,transparent 32%),radial-gradient(ellipse at 65% 15%,#34405255,transparent 32%); animation:ap-auth-aurora 14s ease-in-out infinite alternate; }
+.ap-auth-screen::after { inset:-50%; background:repeating-linear-gradient(115deg,transparent 0 95px,#ff334512 96px 97px,transparent 98px 160px); transform:rotate(-8deg); animation:ap-auth-lines 18s linear infinite; }
+.ap-auth-screen .ap-auth-card { box-sizing:border-box; position:relative; max-width:460px!important; background:linear-gradient(145deg,#202129ed,#101116f5)!important; border:1px solid #ffffff24!important; border-top-color:#ff536b88!important; box-shadow:0 30px 100px #000b,0 0 60px #ed12351c!important; backdrop-filter:blur(20px); border-radius:24px!important; }
+.ap-auth-screen .ap-auth-logo { width:100%; height:auto!important; aspect-ratio:1254/709; overflow:hidden; background:#000; }
+.ap-auth-screen .ap-auth-logo img { display:block; width:100%!important; height:100%!important; max-width:100%; object-fit:contain!important; }
+.ap-auth-screen input { box-sizing:border-box; width:100%; min-width:0; background:#0d0e13!important; border-color:#ffffff29!important; transition:border-color .2s,box-shadow .2s; }
+.ap-auth-screen input:focus { outline:none; border-color:#ff405d!important; box-shadow:0 0 0 3px #ff405d25; }
+.ap-auth-password { position:relative; }
+.ap-auth-password input { padding-right:85px!important; }
+.ap-auth-password button { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:#d6d7df; font-size:12px; cursor:pointer; padding:8px; }
+.ap-auth-screen .ap-auth-submit { background:linear-gradient(110deg,#b50026,#f32945)!important; box-shadow:0 8px 28px #e9003540; transition:transform .2s,filter .2s; }
+.ap-auth-submit:not(:disabled):hover { transform:translateY(-2px); filter:brightness(1.16); }
+.ap-auth-submit:disabled { opacity:.6; cursor:wait!important; }
+.ap-auth-credit { text-align:center; color:#9b9da8; font-size:10px; letter-spacing:2px; border-top:1px solid #ffffff14; padding-top:14px; }
+.ap-auth-credit strong { color:#fff; }
+@keyframes ap-auth-aurora { from {transform:translate(-5%,-3%) rotate(-8deg)} to {transform:translate(7%,5%) rotate(12deg)} }
+@keyframes ap-auth-lines { from {transform:translateX(-80px) rotate(-8deg)} to {transform:translateX(80px) rotate(-8deg)} }
+@media(max-width:480px) { .ap-auth-screen {padding:16px!important;} .ap-auth-screen .ap-auth-card {padding:24px!important;} }
+@media(prefers-reduced-motion:reduce) { .ap-auth-screen::before,.ap-auth-screen::after {animation:none;} .ap-auth-screen * {transition:none!important;} }
