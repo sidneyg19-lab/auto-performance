@@ -45,7 +45,7 @@ export default function InventoryPanel({
   products: Product[]
   onUpdated: () => void
 }) {
-  const [tab, setTab] = useState<'stocks' | 'moves'>('stocks')
+  const [tab, setTab] = useState<'stocks' | 'moves' | 'batch'>('stocks')
   const [locations, setLocations] = useState<Location[]>([])
   const [balances, setBalances] = useState<Balance[]>([])
   const [movements, setMovements] = useState<Movement[]>([])
@@ -53,6 +53,10 @@ export default function InventoryPanel({
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const [batchLocation, setBatchLocation] = useState('')
+  const [counts, setCounts] = useState<Record<string, string>>({})
+  const [search, setSearch] = useState('')
+  const [ready, setReady] = useState(false)
   const movingRef = useRef(false)
 
   const [name, setName] = useState('')
@@ -72,6 +76,7 @@ export default function InventoryPanel({
   }
 
   const load = useCallback(async () => {
+    setReady(false)
     const [l, b, m] = await Promise.all([
       supabase
         .from('ap_stock_locations')
@@ -102,6 +107,7 @@ export default function InventoryPanel({
     setLocations(l.data || [])
     setBalances(b.data || [])
     setMovements(m.data || [])
+    setReady(true)
   }, [orgId])
 
   useEffect(() => {
@@ -220,12 +226,42 @@ export default function InventoryPanel({
     }
   }
 
+  const current = (id: string) => Number(balances.find(b => b.product_id === id && b.location_id === batchLocation)?.quantity ?? 0)
+  const items = products.filter(p => (counts[p.id] ?? '').trim() !== '').map(p => ({
+    product_id: p.id, expected: current(p.id), quantity: Number(counts[p.id])
+  }))
+  const valid = items.length > 0 && items.every(i => Number.isFinite(i.quantity) && i.quantity >= 0)
+  async function saveBatch() {
+    if (movingRef.current || loading || !ready || !batchLocation || !valid) return
+    if (!window.confirm(`Confirmar inventário de ${items.length} produto(s)? Campos vazios não serão alterados.`)) return
+    movingRef.current = true
+    setLoading(true)
+    setError('')
+    setSuccess('')
+    try {
+      const { error: e } = await supabase.rpc('ap_stock_inventory_batch', {
+        p_org: orgId, p_location: batchLocation, p_items: items
+      })
+      if (e) throw e
+      setCounts({})
+      setSuccess('Inventário registrado com sucesso!')
+      await load()
+      onUpdated()
+    } catch (err) {
+      setError((err as { message?: string })?.message || 'Falha ao registrar inventário. Nenhum lançamento parcial é permitido.')
+    } finally {
+      movingRef.current = false
+      setLoading(false)
+    }
+  }
+
   const total = (id: string) =>
     balances
       .filter(b => b.product_id === id)
       .reduce((a, b) => a + Number(b.quantity), 0)
 
   const movementNames: Record<string, string> = {
+    inventory_count: 'Inventário físico',
     entry: 'Entrada',
     exit: 'Saída',
     transfer_in: 'Transferência recebida',
@@ -264,6 +300,7 @@ export default function InventoryPanel({
         >
           Movimentações
         </button>
+        <button type="button" className={tab === 'batch' ? 'active' : ''} onClick={() => setTab('batch')} disabled={loading}>Inventário em lote</button>
       </div>
 
       {error && (
@@ -308,44 +345,6 @@ export default function InventoryPanel({
             >
               {loading ? 'Processando...' : 'Criar estoque'}
             </button>
-          </div>
-
-          <div className="ap-stock-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Produto</th>
-                  {locations.map(l => (
-                    <th key={l.id}>{l.name}</th>
-                  ))}
-                  <th>Total</th>
-                  <th>Mínimo</th>
-                  <th>Situação</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {products.map(p => (
-                  <tr key={p.id}>
-                    <td>{productName(p)}</td>
-
-                    {locations.map(l => (
-                      <td key={l.id}>
-                        {balances.find(
-                          b =>
-                            b.product_id === p.id &&
-                            b.location_id === l.id
-                        )?.quantity ?? 0}
-                      </td>
-                    ))}
-
-                    <td>{total(p.id)}</td>
-                    <td>{p.minimum ?? 0}</td>
-                    <td>{total(p.id) <= 0 ? 'Sem estoque' : Number(p.minimum || 0) > 0 && total(p.id) <= Number(p.minimum) ? 'Estoque baixo' : 'Normal'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
 
           <h4>Entrada, saída ou transferência</h4>
@@ -451,6 +450,65 @@ export default function InventoryPanel({
               ? 'Processando movimentação...'
               : 'Confirmar movimentação'}
           </button>
+          <div className="ap-stock-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produto</th>
+                  {locations.map(l => (
+                    <th key={l.id}>{l.name}</th>
+                  ))}
+                  <th>Total</th>
+                  <th>Mínimo</th>
+                  <th>Situação</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {products.map(p => (
+                  <tr key={p.id}>
+                    <td>{productName(p)}</td>
+
+                    {locations.map(l => (
+                      <td key={l.id}>
+                        {balances.find(
+                          b =>
+                            b.product_id === p.id &&
+                            b.location_id === l.id
+                        )?.quantity ?? 0}
+                      </td>
+                    ))}
+
+                    <td>{total(p.id)}</td>
+                    <td>{p.minimum ?? 0}</td>
+                    <td>{total(p.id) <= 0 ? 'Sem estoque' : Number(p.minimum || 0) > 0 && total(p.id) <= Number(p.minimum) ? 'Estoque baixo' : 'Normal'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+        </>
+      ) : tab === 'batch' ? (
+        <>
+          <h4>Inventário físico em lote</h4>
+          <p>Informe o saldo real por produto. Campos vazios mantêm o saldo; zero zera o saldo.</p>
+          <div className="ap-inventory-grid">
+            <label>Local de estoque<select className="select" value={batchLocation} disabled={loading} onChange={e => { if (items.length && !window.confirm('Descartar quantidades preenchidas?')) return; setBatchLocation(e.target.value); setCounts({}) }}>
+              <option value="">Selecione</option>{locations.filter(l => l.active).map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select></label>
+            <label>Pesquisar produto<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Nome ou SKU" /></label>
+          </div>
+          <div className="ap-stock-table"><table><thead><tr><th>Produto</th><th>SKU</th><th>Saldo atual</th><th>Saldo real</th><th>Diferença</th></tr></thead><tbody>
+            {products.filter(p => `${productName(p)} ${p.sku || ''}`.toLowerCase().includes(search.toLowerCase())).map(p => <tr key={p.id}>
+              <td>{productName(p)}</td><td>{p.sku || '—'}</td><td>{batchLocation ? current(p.id) : '—'}</td>
+              <td><input className="ap-count-input" aria-label={`Saldo real de ${productName(p)}`} type="number" min="0" step="any" disabled={!batchLocation || loading || !ready} value={counts[p.id] ?? ''} onChange={e => setCounts(old => ({ ...old, [p.id]: e.target.value }))}/></td>
+              <td>{batchLocation && (counts[p.id] ?? '') !== '' ? Number(counts[p.id]) - current(p.id) : '—'}</td>
+            </tr>)}
+          </tbody></table></div>
+          <p>{items.length} produto(s) preenchido(s), inclusive os ocultos pela pesquisa.</p>
+          <button type="button" className="primary-btn" disabled={loading || !ready || !batchLocation || !valid} onClick={saveBatch}>{loading ? 'Processando...' : 'Salvar inventário em lote'}</button>
+          <button type="button" disabled={loading} onClick={() => { if (window.confirm('Limpar quantidades preenchidas?')) setCounts({}) }}>Limpar preenchimento</button>
         </>
       ) : (
         <div className="ap-stock-table">
@@ -466,6 +524,7 @@ export default function InventoryPanel({
             </thead>
 
             <tbody>
+              {movements.length === 0 && <tr><td colSpan={5}>Nenhuma movimentação registrada.</td></tr>}
               {movements.map(m => (
                 <tr key={m.id}>
                   <td>
