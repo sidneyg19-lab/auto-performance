@@ -4,6 +4,9 @@ import './index.css'
 import App from './App.tsx'
 import AuthGate from './components/AuthGate'
 import UpdateChecker from './components/UpdateChecker'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/manrope'
+import './cockpit.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

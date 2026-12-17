@@ -1,0 +1,80 @@
+/* Performance Cockpit — shared surfaces */
+:root {
+  --road:#090b0f;
+  --panel:#13171e;
+  --raised:#1b212b;
+  --line:#2b333f;
+  --ink:#f4f6fa;
+  --secondary:#adb8c9;
+  --accent:#ff6574;
+  --positive:#45dca6;
+  --race:#ce142e;
+  --title:'Manrope Variable',system-ui,sans-serif;
+  font-family:'Inter Variable',system-ui,sans-serif;
+}
+html[data-ap-theme=light] {
+  --road:#f1f4f8;
+  --panel:#fff;
+  --raised:#e9eef5;
+  --line:#d6dee9;
+  --ink:#151d2b;
+  --secondary:#506078;
+  --accent:#bb1030;
+  --positive:#00734f;
+}
+#root .app-shell, #root .content {
+  background:var(--road)!important;
+  color:var(--ink);
+  font-variant-numeric:tabular-nums;
+}
+#root .app-shell :is(.panel,.kpi-card,.modal,.module-stats,.ap-detail-modal) {
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:0 4px 12px #060c1708;
+  color:var(--ink);
+}
+#root .app-shell :is(h1,h2,h3,.kpi-card strong,.stat-block strong) {
+  font-family:var(--title);
+  font-weight:800;
+  letter-spacing:-.035em;
+  color:var(--ink);
+}
+#root .app-shell :is(.page-heading p,.panel-head p,.kpi-card small,.stat-block small,.empty-state p,.breadcrumb) {
+  color:var(--secondary);
+  line-height:1.55;
+}
+#root .app-shell .eyebrow {color:var(--accent);letter-spacing:.14em}
+#root .app-shell :is(.primary-btn,.outline-btn,.icon-btn) {
+  transition:background-color .16s,transform .16s,border-color .16s;
+  border-radius:10px;
+  font-weight:650;
+}
+#root .app-shell .primary-btn {
+  background:var(--race);
+  color:white;
+  box-shadow:inset 0 1px 0 #ffffff28;
+}
+#root .app-shell :is(.outline-btn,.icon-btn,.ap-theme-toggle,.date-chip) {
+  background:var(--panel);
+  border:1px solid var(--line);
+  color:var(--ink);
+}
+#root .app-shell .outline-btn:hover:enabled {background:var(--raised);border-color:var(--secondary)}
+#root .app-shell button:enabled:active {transform:scale(.975)}
+#root .app-shell :focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+#root .app-shell button:disabled {cursor:not-allowed;opacity:.58}
+#root .app-shell :is(input:not([type=checkbox],[type=radio]),select,textarea) {
+  color:var(--ink);
+  background-color:var(--road);
+  border-color:var(--line);
+  font:inherit;
+}
+#root .app-shell input::placeholder {color:var(--secondary)}
+@media(prefers-reduced-motion:reduce) {
+  #root .app-shell *, #root .app-shell *::before, #root .app-shell *::after {
+    animation:none!important;
+    transition:none!important;
+    scroll-behavior:auto!important;
+  }
+}
