@@ -288,3 +288,59 @@ html[data-ap-theme=light] {
   }
   #root .ap-celebration span {animation-duration:1.55s}
 }
+
+/* Tenant preferences and team */
+#root .settings-panel {max-width:none;width:100%;min-width:0}
+#root .settings-panel h3 {margin-bottom:16px}
+#root .settings-panel :is(p,label),#root .hr-page :is(p,small,.hr-section-title span) {color:var(--secondary)}
+#root .settings-panel .form-grid {padding:18px 0}
+#root .settings-panel input[type=number] {text-align:right}
+#root .hr-page .hr-person {background:var(--road);color:var(--ink);border-color:var(--line)}
+#root .hr-page .hr-person.selected {border-color:var(--accent)}
+@media(min-width:1100px) {
+  .content[data-module=settings] {display:grid;grid-template-columns:minmax(260px,1fr) minmax(450px,2fr);gap:22px;align-items:start}
+  .content[data-module=settings] .page-heading {grid-column:1/-1;margin-bottom:0}
+  .content[data-module=settings] .settings-panel {margin-top:0!important}
+  #root .settings-panel .form-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:900px) {
+  .sidebar:not(.open) {visibility:hidden}
+  #root .sidebar.open {visibility:visible}
+  #root .sidebar .nav-item {min-height:44px}
+}
+@media(max-width:700px) {
+  #root .table-scroll table,#root .table-scroll tbody {display:block;width:100%;min-width:0}
+  #root .table-panel thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #root .table-panel tbody tr {
+    display:flex;flex-direction:column;gap:8px;padding:14px;
+    border-radius:12px;background:var(--road);margin-bottom:12px;
+  }
+  #root .table-panel tbody td {
+    display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:right;
+    white-space:normal;overflow-wrap:anywhere;border:0;width:100%;padding:0;min-width:0;
+  }
+  #root .table-panel tbody td:first-child {font-size:16px;text-align:left}
+  #root .table-panel td:not(:first-child,:last-child)::before {
+    content:attr(data-label);font-size:12px;color:var(--secondary);
+    text-align:left;flex:0 0 40%;font-weight:500;
+  }
+  #root .table-panel tbody td:last-child {border-top:1px solid var(--line);padding-top:10px}
+  #root .table-panel .table-actions {min-width:0!important;flex-wrap:wrap!important}
+  #root .table-panel .table-actions .ap-icon-action {width:40px!important;height:40px!important;flex-basis:40px!important}
+  #root .hr-stats {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  #root .hr-stats .panel {padding:10px;justify-content:space-between;overflow-wrap:anywhere}
+  #root .hr-stats small {font-size:11px}
+  #root .hr-stats strong {font-size:21px}
+  #root .heading-actions :is(button,select),#root .pager button {min-height:44px}
+  #root .kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #root .kpi-card {padding:12px}
+  #root .kpi-top {align-items:flex-start;flex-wrap:wrap;gap:5px}
+  #root .kpi-icon {width:24px;height:24px}
+  #root .kpi-card>strong {font-size:clamp(16px,4.3vw,22px)}
+  #root .app-shell .content {padding:20px 12px 48px}
+  #root .topbar {padding:0 12px}
+  #root .breadcrumb {overflow:hidden;max-width:34vw;text-overflow:ellipsis;white-space:nowrap}
+  #root .breadcrumb strong {font-size:12px}
+  #root .chart-panel .panel-head {flex-wrap:wrap;gap:10px}
+  #root .table-panel {padding:12px}
+}
