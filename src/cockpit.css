@@ -155,3 +155,35 @@ html[data-ap-theme=light] {
 #root .ap-stock-kpis>div {background:var(--raised);border-color:var(--line)}
 #root .ap-stock-kpis small {color:var(--secondary)}
 #root .ap-stock-kpis strong {color:var(--ink)}
+
+/* Lists */
+.list-title,.pager {display:flex;align-items:center;gap:12px}
+.list-title span {
+  background:var(--raised);border-radius:20px;color:var(--secondary);
+  padding:4px 10px;font-weight:600;font-size:12px;white-space:nowrap;
+}
+#root .table-panel .search-box {
+  background:var(--road);border-color:var(--line);color:var(--secondary);
+  font-size:13px;width:min(380px,50%);
+}
+#root .search-box:focus-within {border-color:var(--accent)}
+#root .search-box button {display:grid;color:var(--secondary);background:transparent;padding:8px}
+#root .table-panel :is(th,td) {border-color:var(--line);padding:12px;color:var(--secondary)}
+#root .table-panel th {background:var(--raised);font-size:12px;font-weight:600}
+#root .table-panel td {font-size:13px}
+#root .table-panel td:first-child {font-weight:650;color:var(--ink)}
+#root .table-panel tbody tr:hover {background:var(--raised)}
+#root .table-panel [data-field=plate] {font-family:monospace;letter-spacing:.06em}
+#root .table-panel :is([data-field=amount],[data-field=price],[data-field=cost]) {
+  text-align:right;color:var(--ink);font-weight:650;
+}
+#root .empty-state :is(strong,svg) {color:var(--secondary)}
+.pager {flex-wrap:wrap;justify-content:space-between;padding-top:16px;border-top:1px solid var(--line)}
+#root .pager button {padding:6px;min-width:36px}
+@media(max-width:650px) {
+  .table-tools {flex-wrap:wrap}
+  #root .table-panel .search-box {flex-basis:100%}
+  .pager>div {width:100%;justify-content:center}
+  .pager>div>span {width:100%;text-align:center}
+  .pager label {margin:auto}
+}
