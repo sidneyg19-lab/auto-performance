@@ -12,9 +12,14 @@ export type Intent = { tool:Tool; section?:Section; terms:string[]; ceiling?:num
 export interface Interpreter {
   interpret(text:string): Promise<Intent | null>
 }
-export type Hit = { id:string; title:string; info:string; detail?:string; score?:number }
+export type Hit = { id:string; title:string; info:string; detail?:string; score?:number; units?:number }
 export type Group = { section:Section; hits:Hit[]; count:number }
-export type Answer = { message:string; value?:string; groups?:Group[]; warning?:string }
+export type Answer = {
+  context?:import('./conversation').Context
+  generated?:{remaining?:number}
+  comparison?:(Hit & {price?:number})[]
+  cards?:{label:string; value:string; note?:string}[]
+   message:string; value?:string; groups?:Group[]; warning?:string }
 
 export const normalize = (s:string) => s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/[^a-z0-9]+/g,' ').trim()
@@ -118,7 +123,7 @@ export function summarize(intent:Intent,period:string,today:string,rows:Record<s
       totals.set(id,(totals.get(id)??0)+numeric(i.quantity))
     }
     const hits=[...totals].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([id,n])=>({
-      id,title:String(rows.products.find(p=>p.id===id)?.name || 'Produto sem identificação'), info:n+' un.'
+      id,title:String(rows.products.find(p=>p.id===id)?.name || 'Produto sem identificação'), info:n+' un.', units:n
     }))
     return {message:hits.length?'Mais vendidos por quantidade'+suffix:'Sem itens de produtos identificados'+suffix,
       groups:hits.length?[{section:'products',hits,count:hits.length}]:[]}

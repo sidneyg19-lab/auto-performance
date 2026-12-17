@@ -32,25 +32,38 @@ Indicadores usam o filtro do painel quando o período não está explícito. Dat
 4. Até 1.000 linhas por fonte. A contagem exata deve coincidir com as linhas recebidas. Uma fonte truncada não alimenta indicadores. Na consulta global, fontes incompletas geram aviso. Exibição de até 5 resultados por grupo na busca global ou 30 na consulta dirigida. O histórico fica em memória por até 12 interações, é limpo na troca de sessão e não é gravado em banco ou armazenamento local.
 5. O limite no navegador é contornável. A proteção efetiva do banco depende das políticas RLS já instaladas. Uma política que filtre silenciosamente linhas pode resultar em conjunto vazio ou parcial mesmo com contagem exata. Os testes com HTTP interceptado não certificam as políticas implantadas. Antes de uma expansão comercial, validar as políticas com duas organizações e contas de teste em homologação. Não usar registros reais para testes de escrita.
 
-## Próxima etapa sujeita a aprovação
+## Performance AI 2.0 • operação sem inferência
 
-Manter o interpretador nativo como padrão. Encaminhar apenas pedidos não reconhecidos e mediante consentimento para uma Supabase Edge Function. O motivo é impedir a exposição de credenciais, conferir identidade e cotas fora do navegador e controlar o orçamento antes de chamar um modelo. Nenhuma função, conta externa, tabela ou cobrança foi criada.
+Experimente “Resumo gerencial neste mês”, “E hoje?”, “E o lucro?” ou “E os mais vendidos?”. O resumo compartilha as leituras da pergunta e usa as funções de cálculo existentes. A meta só aparece no mês. “Produtos disponíveis câmera” seguido de “E até R$ 500?” mantém o filtro. “Compare AP100 com AD200” requer dois códigos ou nomes completos únicos na empresa. Substitua pelos códigos do catálogo. A comparação usa saldos de todos os locais. As barras comparam unidades entre resultados visíveis. A sugestão de reposição continua vinculada ao mínimo cadastrado.
 
-O contrato Interpreter representa a fronteira de interpretação. Para um adaptador remoto, validar em runtime a resposta como uma intenção permitida, conferir campos e parâmetros, aplicar permissões novamente e retornar ao caminho nativo em falha. Descartar instruções, SQL, URLs e ferramentas desconhecidas. Não enviar linhas do banco, histórico, identificadores, nomes, contatos ou documentos. Substituir entidades por marcadores locais e recusar envio se não for possível anonimizar. Manter auditoria mínima de duração, tokens, resultado e custo sem texto livre.
+O contexto usa a última resposta compatível imediatamente anterior. A animação de entrada dos cartões respeita redução de movimento. Não há streaming de texto livre. A aplicação exibe dados validados após a consulta. O painel informa que a geração está desligada e não estima saldo de uma conta sem leitura.
 
-| Opção | Aplicação e limites | Configuração futura apenas nos secrets da Edge Function |
-| --- | --- | --- |
-| [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) | Candidato inicial se a franquia e a qualidade em pt-BR forem suficientes. Consumo depende do modelo e de Neurons. Pages não concede automaticamente acesso à inferência. | CLOUDFLARE_ACCOUNT_ID e CLOUDFLARE_API_TOKEN com escopo mínimo de Workers AI |
-| [Gemini API](https://ai.google.dev/gemini-api/docs/pricing) | Avaliar variante Flash ou Flash-Lite com saída estruturada. Conferir retenção e uso de dados do plano antes da adoção. | GEMINI_API_KEY |
-| [OpenAI API](https://developers.openai.com/api/docs/pricing) | Avaliar modelo pequeno com esquema estruturado e testes de classificação em português. Orçamento de API separado da assinatura de chat. | OPENAI_API_KEY |
-| [Supabase Edge Functions](https://supabase.com/docs/guides/functions/pricing) | Camada recomendada de autorização e controle de gasto. Não é um modelo. Conferir franquia, execução e tráfego. | PERFORMANCE_AI_PROVIDER e PERFORMANCE_AI_MODEL mais os secrets do único provedor aprovado |
+## Plano, medição e ativação bloqueada
 
-Para o piloto, medir em perguntas anonimizadas a precisão de classificação, recusas, custo por acerto e latência. Recomenda-se teto inicial de US$ 5 mensais por empresa, bloqueio antes da chamada ao atingir o limite e chave global de desligamento. É uma proposta, sem orçamento ativado. Cotas distribuídas confiáveis exigem contador compartilhado atômico, com aprovação prévia de qualquer estrutura ou serviço adicional. Nunca colocar secrets em variáveis VITE_.
+A [tabela oficial](https://developers.cloudflare.com/workers-ai/platform/pricing/) consultada no [repositório Cloudflare](https://github.com/cloudflare/cloudflare-docs/blob/production/src/content/docs/workers-ai/platform/pricing.mdx) prevê 10.000 Neurons por conta por dia, reinício às 00h UTC, erro ao exceder no Workers Free e excedente faturável no Workers Paid. Os quatro modelos abaixo constam da tabela fora da lista de modelos com cobrança obrigatória. Confirmar acesso efetivo na conta antes de qualquer teste. Estimativa para 256 tokens de entrada e 12 de saída, com tokenização hipotética uniforme.
 
-### Simulação de custo mensal em dólares
+| Modelo @cf/ | Neurons por milhão de entrada | Por milhão de saída | Neurons por consulta |
+|---|---:|---:|---:|
+| meta/llama-3.1-8b-instruct-fp8-fast | 4119 | 34868 | 1,47 |
+| zai-org/glm-4.7-flash | 5500 | 36400 | 1,84 |
+| google/gemma-4-26b-a4b-it | 9091 | 27273 | 2,65 |
+| nvidia/nemotron-3-120b-a12b | 45455 | 136364 | 13,27 |
 
-A versão nativa consome zero tokens de IA. Leituras, contagens, tráfego e autenticação continuam sujeitos ao plano Supabase. Uma busca global pode consultar diversas fontes. Para catálogos grandes, avaliar pesquisa indexada com RLS em uma etapa aprovada separadamente.
+Llama é candidato por consumo teórico. Precisão, compreensão em português, latência e consumo medido estão pendentes. Após validação financeira, comparar os quatro com as mesmas perguntas sintéticas, inclusive ambiguidades e recusas. Registrar acerto exato da ferramenta, recusas corretas, p50/p95 de tempo e Neurons por acerto. Isolar a medição dos demais consumidores. Não usar dados de clientes.
 
-Exemplo de 10.000 perguntas mensais por empresa, das quais 10% exigiriam modelo. Com 500 tokens de entrada e 80 de saída por chamada, o consumo seria 0,50 milhão de entrada e 0,08 milhão de saída. A preços hipotéticos de US$ 0,20 e US$ 1 por milhão, respectivamente, o custo seria US$ 0,18 por empresa. A US$ 1 e US$ 5, seria US$ 0,90. Para 100 empresas, US$ 18 a US$ 90. São hipóteses de planejamento, sem tarifas verificadas, impostos, tentativas extras, infraestrutura ou conversão de Neurons. Validar preços oficiais antes de contratar.
+### Conferência manual sem ativação
 
-Qualquer futura escrita deve usar permissão funcional própria, confirmação explícita com resumo e identificação do registro, validação no servidor e controle de duplicidade. O provedor não executa ações diretamente.
+1. Abra dash.cloudflare.com e selecione a conta que contém o projeto Pages. Em Billing → Subscriptions, confira o plano **Workers Free** e o ID da conta. O plano da zona DNS não comprova o plano Workers.
+2. Em AI → Workers AI, consulte o uso diário agregado em Neurons. Verifique outros Workers e aplicativos que compartilham a cota. Confira o acesso ao modelo sem aceitar upgrade, adicionar créditos ou cadastrar cartão.
+3. Em AI Gateway, confira se não existe faturamento unificado, recarga automática ou saldo pré-pago aplicável. O adaptador usa binding direto, sem Gateway. Se houver dúvida, mantenha desligado. Não envie tokens, chaves ou dados de faturamento.
+4. Não configure rotas nem bindings agora. A verificação visual não substitui a medição contínua. Não há etapa manual que habilite esta versão com segurança.
+
+### Pré-requisitos técnicos para uma futura revisão
+
+O arquivo worker/planner.mjs está fora do build Pages. A aplicação tem generativeEnabled=false. Para homologação futura será preciso implementar e auditar o serviço privado METER.snapshot(). Esse contrato interno não é uma API fornecida pela Cloudflare. Ele deve comprovar o ID da conta (account), plano (plan), modelo (model), elegibilidade gratuita (freeEligible), ausência de pré-pago (prepaid), dia UTC (day), instante real da leitura em ms (at), limite (limit) e total agregado (used). Nunca preencher com constantes, hora de download de dados defasados ou valores do navegador. Se não existir fonte confiável e gratuita com atualização suficiente, manter a integração desligada.
+
+O Worker exigiria AI, METER e BUDGET (Durable Object Budget único por conta, armazenamento SQLite), ACCOUNT_ID, SUPABASE_URL e PUBLISHABLE_KEY. Seria necessário validar a gratuidade de todas essas dependências, testar concorrência e falhas no runtime real, revisar a rota de mesma origem POST /api/performance-ai e só então considerar ENABLED=verified-free e alteração explícita do cliente. Nenhuma configuração de publicação foi incluída.
+
+O servidor aceita somente administradores/proprietários ativos após validação do JWT e vínculo via Supabase com RLS. Apenas termos de vocabulário fechado seguem ao classificador, sem histórico, números ou registros. A saída só pode selecionar uma das cinco chaves. Os dados permanecem nas consultas nativas. Falhas ou ausência de configuração preservam o interpretador local.
+
+Uma leitura com mais de 15 segundos, plano divergente ou último minuto do dia bloqueiam a inferência. A soma do uso informado, reservas do dia e nova reserva de 64 não pode passar de 8.000 Neurons. A margem exibível é interna e conservadora, pois o cálculo pode contar chamadas duas vezes. Reservas persistem mesmo em erro. O teto teórico é 125 chamadas por dia, menor com uso medido. A reserva é política local, sem garantia sobre preços futuros ou tráfego simultâneo de outros serviços. O bloqueio financeiro vigente é o desligamento integral.

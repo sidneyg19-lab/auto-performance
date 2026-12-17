@@ -90,3 +90,24 @@ body:has(.ai-panel[open]) {overflow:hidden}
   .ai-busy svg {animation:rotate-ring .85s linear infinite}
   .ai-log article:last-child {animation:enter-section .18s ease-out}
 }
+
+.ai-source {display:block;margin:5px 0 0 25px;color:var(--secondary);font-size:11px}
+.ai-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:9px;margin-top:14px}
+.ai-cards>div {background:var(--road);border:1px solid var(--line);border-radius:13px;padding:14px;min-width:0}
+.ai-cards>div:first-child {grid-column:1/-1;border-left:3px solid var(--race)}
+.ai-cards small {display:block;color:var(--secondary);line-height:1.5}
+.ai-cards b {display:block;font:800 20px var(--title);font-variant-numeric:tabular-nums;margin:6px 0;letter-spacing:-.04em}
+.ai-cards>div:first-child b {font-size:26px}
+#root .ai-log .ai-compare :is(th,td) {padding:10px 7px;text-align:left;white-space:normal;font-size:12px;background:transparent;color:var(--ink)}
+#root .ai-log .ai-compare :is(th,td):last-child {width:24%}
+#root .ai-log .ai-compare th button {color:var(--accent);text-align:left;font:inherit;padding:0}
+.ai-log meter {display:block;width:100%;height:10px;margin-top:5px}
+.ai-log meter::-webkit-meter-optimum-value {background:var(--accent)}
+.ai-shell,.ai-shell>* {min-width:0}
+@media(prefers-reduced-motion:no-preference) {
+  .ai-log article:last-child .ai-cards>div {animation:enter-section .26s ease-out backwards}
+  .ai-cards>div:nth-child(2) {animation-delay:70ms!important}
+  .ai-cards>div:nth-child(3) {animation-delay:140ms!important}
+}
+#root .ai-log .ai-compare th button {justify-items:start}
+.ai-compare button small {color:var(--secondary);font-weight:500}

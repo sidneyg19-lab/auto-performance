@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase'
-import { match, money, nativeInterpreter, numeric, sections, summarize } from './engine'
+import { generativeEnabled, metrics, periods, plans, rewrite, type Context } from './conversation'
+import { normalize, match, money, nativeInterpreter, numeric, sections, summarize } from './engine'
 import type { Answer, Group, Hit, Intent, Row, Section } from './engine'
 
 export type Scope = { org:string; user:string; allowed:string[]; period:string }
@@ -96,6 +97,7 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
     const status=statuses[str(row.status)]
     let title=str(row.name)
     let info='',detail=''
+    let stock:number|undefined
     const extra:unknown[]=[]
     switch(section) {
       case 'products': {
@@ -109,6 +111,7 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
         if (balances) {
           const list=balances.filter(b=>b.product_id===id)
           const units=list.reduce((sum,b)=>sum+numeric(b.quantity),0)
+          stock=units
           const min=Number(row.min_stock||0)
           if (tool==='empty' && units>0 || tool==='restock' && !(min>0 && units<=min) || tool==='available' && units<=0) continue
           info=join(info,units+' un.',tool==='restock'?'Mínimo '+min:'')
@@ -170,19 +173,87 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
         break
     }
     const score=match(terms,[title,info,detail,id,...extra])
-    if (score) hits.push({id,title:title||id.slice(0,8),info,detail,score})
+    if (score) hits.push({id,title:title||id.slice(0,8),info,detail,score,units:stock})
   }
   hits.sort((a,b)=>Number(b.score)-Number(a.score))
   return {section,count:hits.length,hits:hits.slice(0,intent.section?30:5)}
 }
 
-export async function answer(text:string,scope:Scope,signal:AbortSignal):Promise<Answer> {
+async function classify(text:string,scope:Scope,signal:AbortSignal) {
+  if(!generativeEnabled || !/^[a-zÀ-ÿ ?]+$/i.test(text) || text.length>160) return
+  try {
+    const {data}=await supabase.auth.getSession()
+    if(data.session?.user.id!==scope.user) return
+    const r=await fetch('/api/performance-ai',{method:'POST',redirect:'error',
+      headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
+      signal:AbortSignal.any([signal,AbortSignal.timeout(3500)]),
+      body:JSON.stringify({org:scope.org,question:normalize(text)})})
+    if(r.status!==200) return
+    const {tool,remaining}=await r.json()
+    if(typeof tool==='string' && tool!=='summary' && Object.hasOwn(plans,tool)) return {query:plans[tool as keyof typeof plans],remaining:Number.isInteger(remaining) && remaining>=0 && remaining<=8000?remaining:undefined}
+  } catch {return}
+}
+
+export async function answer(raw:string,scope:Scope,signal:AbortSignal,previous?:Context):Promise<Answer> {
+  const text=rewrite(raw,previous)
   if (!text.trim() || text.length>240) return {message:'Digite uma consulta de até 240 caracteres.'}
   const admin=await verify(scope)
-  const intent=await nativeInterpreter.interpret(text)
+  const read=reader(scope,signal)
+  const q=normalize(text)
+  const summary=/^resumo gerencial(?: (?:neste |no )?(hoje|mes|ano|todo o periodo))?$/.exec(q)
+  if(summary){
+    if(!admin || !scope.allowed.includes('dashboard')) return {message:restricted}
+    const revenue=await nativeInterpreter.interpret('faturamento '+(summary[1]||''))
+    if(!revenue) throw Error('period')
+    const period=revenue.period||scope.period
+    const cards=[]
+    for(const tool of ['revenue','profit','target'] as const){
+      if(tool==='target' && period!=='month') continue
+      if(tool==='target' && !scope.allowed.includes('goals') || tool==='profit' && !scope.allowed.includes('expenses')) continue
+      const result=await execute({...revenue,tool},scope,signal,read,admin)
+      cards.push({label:result.message,value:result.value??'Indisponível',note:result.warning})
+    }
+    return {message:'Resumo gerencial',cards,context:{metric:'summary',period:period as Context['period']}}
+  }
+  const comparison=/^(?:compare|comparar) (.+?) (?:com|e|vs) (.+)$/.exec(q)
+  if(comparison && scope.allowed.includes('products')){
+    const pair:NonNullable<Answer['comparison']>=[]
+    for(const name of comparison.slice(1)){
+      const products=await read('products')
+      const matches=products.filter(row=>[row.sku,row.code,row.name,row.label,row.title].some(v=>v!=null && normalize(str(v))===name))
+      const product=matches[0]
+      if(matches.length!==1 || !product.id || pair[0]?.id===product.id)
+        return {message:'Preciso de dois produtos distintos e sem ambiguidade. Use o nome completo ou os códigos, como em “Compare AP100 com AD200”.'}
+      const units=(await read('balances')).filter(b=>b.product_id===product.id).reduce((sum,b)=>sum+numeric(b.quantity),0)
+      pair.push({id:str(product.id),title:str(product.name||product.label||product.title||name),info:str(product.sku||product.code),units,
+        price:product.sale_price==null?undefined:numeric(product.sale_price)})
+    }
+    return {message:'Compare preço de venda e saldo em todos os locais.',comparison:pair}
+  }
+  let intent=await nativeInterpreter.interpret(text)
+  let generated:Awaited<ReturnType<typeof classify>>
+  if(admin && scope.allowed.includes('dashboard') && intent?.tool==='search' && !intent.section && intent.terms.length>=2){
+    const plan=await classify(text,scope,signal)
+    if(plan){intent=await nativeInterpreter.interpret(plan.query); generated=plan}
+  }
   if (!intent) return {message:'Posso consultar registros e indicadores ou abrir módulos. Tente uma sugestão ou informe nome, placa ou código.'}
   if (signal.aborted) throw Error('aborted')
-  const read=reader(scope,signal)
+  const result=await execute(intent,scope,signal,read,admin)
+  const period=intent.period||scope.period
+  if(Object.hasOwn(metrics,intent.tool) && Object.hasOwn(periods,period) && result.message!==restricted)
+    result.context={metric:intent.tool as Context['metric'],period:period as Context['period']}
+  if(intent.section==='products' && ['available','search'].includes(intent.tool) && intent.price===undefined)
+    result.context={products:['Produtos',intent.tool==='available'?'disponíveis':'',...intent.terms].join(' ')}
+  if(intent.tool==='restock' && result.groups?.length) {
+    const count=result.groups[0].count
+    result.message=count===1?'Revise a reposição deste produto. O saldo atingiu o mínimo ou ficou abaixo dele.':
+      'Revise a reposição destes '+count+' produtos com saldo igual ou inferior ao mínimo.'
+  }
+  if(generated) result.generated={remaining:generated.remaining}
+  return result
+}
+
+async function execute(intent:Intent,scope:Scope,signal:AbortSignal,read:Read,admin:boolean):Promise<Answer>{
   if (['profit','revenue','target','ranking'].includes(intent.tool)) {
     if (!admin || !scope.allowed.includes('dashboard')) return {message:restricted}
     const sources:Source[]=['sales','payments']

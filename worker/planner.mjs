@@ -28,9 +28,9 @@ export class Budget {
       // Deliberately double-count metered calls. Never refund an ambiguous result.
       if(day!==new Date().toISOString().slice(0,10) || !Number.isFinite(used) || used<0 || used+reserved+64>8000) return false
       await tx.put('daily',{day,reserved:reserved+64})
-      return true
+      return Math.floor(8000-used-reserved-64)
     })
-    return new Response(null,{status:allowed?200:429})
+    return allowed===false?new Response(null,{status:429}):Response.json({remaining:allowed})
   }
 }
 
@@ -51,13 +51,15 @@ export default {
       const budget=env.BUDGET.getByName(env.ACCOUNT_ID)
       const reservation=await budget.fetch('https://internal/reserve',{method:'POST',body:JSON.stringify({used:state.used,day})})
       if(reservation.status!==200) return fallback()
+      const {remaining}=await reservation.json()
+      if(!Number.isInteger(remaining)||remaining<0||remaining>7936) return fallback()
       const output=await env.AI.run(model,{temperature:0,max_tokens:12,messages:[
         {role:'system',content:'Classifique a pergunta. Responda apenas com uma chave exata ou none se ambígua. '+JSON.stringify(tools)},
         {role:'user',content:question}
       ]})
       const tool=output.response.trim()
       if(!Object.hasOwn(tools,tool)) return fallback()
-      return Response.json({tool,day},{headers:{'Cache-Control':'no-store'}})
+      return Response.json({tool,day,remaining},{headers:{'Cache-Control':'no-store'}})
     } catch {return fallback()}
   }
 }

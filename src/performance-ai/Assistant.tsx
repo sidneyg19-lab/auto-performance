@@ -1,7 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { ArrowUp, ArrowUpRight, AudioLines, ChevronDown, Expand, Gauge, LoaderCircle, Minimize2, ShieldCheck, Sparkles, Trash2, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { normalize, sections, type Answer } from './engine'
+import { generativeEnabled } from './conversation'
+import { money, normalize, sections, type Answer } from './engine'
 import { answer, verify, type Scope } from './read'
 import './assistant.css'
 
@@ -15,7 +16,7 @@ const browser=window as Window & { SpeechRecognition?:Speech; webkitSpeechRecogn
 const Voice=browser.SpeechRecognition ?? browser.webkitSpeechRecognition
 
 const prompts:Record<string,string[]> = {
-  dashboard:['Quanto vendemos neste mês?', 'Quanto falta para atingir a meta mensal?', 'Qual foi o lucro estimado do período?'],
+  dashboard:['Resumo gerencial neste mês', 'Quanto falta para atingir a meta mensal?', 'Qual foi o lucro estimado do período?'],
   products:['Quais produtos precisam de reposição?', 'Quais produtos estão sem estoque?', 'Produtos disponíveis até R$ 800'],
   inventory:['Estoque por local','Movimentações de estoque','Produtos sem estoque'],
   sales:['Produtos mais vendidos','Quanto vendemos neste mês?', 'Vendas'],
@@ -59,6 +60,16 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
   for (const item of options) {
     if (suggestions.length>=3) break
     if (item.key!==page) suggestions.push('Abrir '+item.label)
+  }
+
+  const last=history.at(-1)?.result
+  if(last?.context?.metric && admin) {
+    const next=last.context.metric==='profit'?'E o faturamento?':'E o lucro?'
+    suggestions.splice(0,suggestions.length,next,last.context.period==='today'?'E neste mês?':'E hoje?','E os mais vendidos?')
+  } else if(last?.comparison) {
+    suggestions.splice(0,suggestions.length,'Estoque por local','Produtos para reposição')
+  } else if(last?.context?.products) {
+    suggestions.splice(0,suggestions.length,'E até R$ 500?', 'Produtos sem estoque','Produtos para reposição')
   }
 
   function stop() {
@@ -140,7 +151,7 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
         }
         return
       }
-      const result=await answer(text,scope,signal)
+      const result=await answer(text,scope,signal,last?.context)
       if (signal.aborted) return
       setVisible(true)
       setHistory(old=>[...old.slice(-11),{question:text,result}])
@@ -210,6 +221,22 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
           {visible && history.map(({question,result},i)=><article key={i+'-'+question}>
             <div className="ai-question">{question}</div>
             <div className="ai-reply"><Sparkles size={16}/><strong>{result.message}</strong></div>
+            <small className="ai-source">{result.generated?'Interpretação generativa · Dados nativos':'Nativo'}
+              {result.generated?.remaining!==undefined && ' · Margem na consulta de '+result.generated.remaining+' Neurons'}
+            </small>
+            {result.cards && <div className="ai-cards">{result.cards.map(card=><div key={card.label}>
+              <small>{card.label}</small><b>{card.value}</b><small>{card.note}</small>
+            </div>)}</div>}
+            {result.comparison && <section className="ai-compare">
+              <h3>Comparativo</h3>
+              <table aria-label="Comparação de produtos">
+                <thead><tr><th>Produto</th><th>Preço</th><th>Saldo</th></tr></thead>
+                <tbody>{result.comparison.map(hit=><tr key={hit.id}>
+                  <th scope="row"><button disabled={busy} onClick={()=>void run('',{key:'products',id:hit.id})}><span>{hit.title} <ArrowUpRight size={13}/></span><small>{hit.info}</small></button></th>
+                  <td>{hit.price===undefined?'—':money(hit.price)}</td><td>{hit.units} un.</td>
+                </tr>)}</tbody>
+              </table>
+            </section>}
             {result.value && <div className="ai-value">{result.value}</div>}
             {result.warning && <p>{result.warning}</p>}
             {result.groups?.map(({section,count,hits})=><section key={section}>
@@ -217,12 +244,15 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
               <table aria-label={sections[section]}><tbody>{hits.map(hit=><tr key={hit.id}>
                 <td><details><summary>{hit.title}<ChevronDown size={14}/></summary>
                   <small>{hit.detail}</small><small>Referência {hit.id}</small></details></td>
-                <td>{hit.info}</td>
+                <td>{hit.info}
+                  {hit.units!==undefined && hits.length>1 && hits.every(h=>h.units!==undefined) &&
+                    <meter aria-label={'Unidades de '+hit.title} min={Math.min(0,...hits.map(h=>h.units!))} max={Math.max(1,...hits.map(h=>h.units!))} value={hit.units}/>}
+                </td>
                 <td>{section!=='warranties' && <button aria-label={'Abrir '+hit.title} title="Abrir registro" disabled={busy} onClick={()=>void run('',{key:section,id:hit.id})}><ArrowUpRight size={17}/></button>}</td>
               </tr>)}</tbody></table>
             </section>)}
           </article>)}
-          {busy && <div className="ai-busy" role="status"><LoaderCircle size={17}/>Consultando…</div>}
+          {busy && <div className="ai-busy" role="status"><LoaderCircle size={17}/>Verificando acesso e consultando dados…</div>}
         </div>
         <footer>
           {notice && <p role="status">{notice}</p>}
@@ -231,7 +261,7 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
             <textarea ref={input} rows={2} maxLength={limit} readOnly={busy} value={draft} placeholder={listening?'Ouvindo…':'Pergunte ou localize um registro…'}
               aria-label="Pergunta" onChange={e=>setDraft(e.target.value)}
               onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/>
-            <div><small>{draft.length}/{limit} · Consulta nativa</small>
+            <div><small>{draft.length}/{limit} · {generativeEnabled?'Cota sob consulta':'IA generativa desligada'}</small>
               {Voice && <button type="button" disabled={busy} aria-label={listening?'Parar ditado':'Ditar pergunta'} aria-pressed={listening} onClick={dictate}><AudioLines size={18}/></button>}
               <button type="submit" disabled={busy||!draft.trim()||listening} aria-label="Enviar pergunta"><ArrowUp size={18}/></button>
             </div>
