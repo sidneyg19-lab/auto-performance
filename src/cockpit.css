@@ -78,3 +78,41 @@ html[data-ap-theme=light] {
     scroll-behavior:auto!important;
   }
 }
+
+/* Navigation */
+#root .app-shell :is(.sidebar,.topbar,.system-pill) {
+  background:var(--panel);
+  border-color:var(--line);
+  color:var(--ink);
+}
+#root .sidebar :is(.brand,.sidebar-bottom) {border-color:var(--line);padding:16px}
+#root .sidebar .brand-symbol {background:var(--race);box-shadow:none}
+#root .sidebar .tenant {background:var(--road);border-color:var(--line);margin:12px;padding:10px}
+#root .sidebar :is(.tenant strong,.brand strong) {color:var(--ink)}
+#root .sidebar :is(small,.nav-heading,.nav-item) {color:var(--secondary)}
+#root .sidebar .nav-heading {letter-spacing:.15em;margin:14px 12px 5px}
+#root .sidebar .nav-item {padding:9px 12px;font-weight:550}
+#root .sidebar .nav-item:hover {background:var(--raised);color:var(--ink)}
+#root .sidebar .nav-item.active {
+  background:color-mix(in srgb,var(--accent) 10%,transparent);
+  color:var(--ink);
+  box-shadow:inset 3px 0 var(--race);
+}
+#root .nav-item.active svg {color:var(--accent)}
+#root .nav-group:not(:has(button)), .rail-toggle {display:none}
+#root .breadcrumb {font-size:11px;letter-spacing:.05em}
+#root .breadcrumb strong {font-size:14px;letter-spacing:0;color:var(--ink)}
+@media(min-width:901px) {
+  .rail-toggle {display:grid;place-items:center;background:transparent;color:var(--secondary);width:36px;height:36px;border-radius:8px}
+  .rail-toggle:hover {background:var(--raised)}
+  #root [data-compact=true] .sidebar {width:76px;min-width:76px}
+  #root [data-compact=true] .sidebar :is(.brand>div+div,.tenant-text,.nav-heading,.nav-item>span:not(.ap-debt-nav-count),.sidebar-bottom small,.system-pill) {display:none}
+  #root [data-compact=true] .sidebar :is(.tenant,.nav-item,.brand) {justify-content:center;padding:10px 0}
+  #root [data-compact=true] .nav-group {border-bottom:1px solid var(--line);padding:4px 0}
+  #root [data-compact=true] .nav-item {position:relative}
+  #root [data-compact=true] .ap-debt-nav-count {position:absolute;right:0;top:0}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .content>.page-heading {animation:enter-section .2s ease-out}
+  @keyframes enter-section {from{opacity:0;transform:translateY(5px)}}
+}
