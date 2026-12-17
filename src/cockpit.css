@@ -187,3 +187,39 @@ html[data-ap-theme=light] {
   .pager>div>span {width:100%;text-align:center}
   .pager label {margin:auto}
 }
+
+/* Counter service */
+#root .record-dialog {width:min(680px,100%);max-height:92dvh;overscroll-behavior:contain;scroll-padding:100px 0}
+#root .record-dialog:is([data-record=sales],[data-record=quotes]) {width:min(920px,100%)}
+#root .record-dialog :is(.modal-head,.modal-actions) {
+  position:sticky;z-index:3;background:var(--panel);border-color:var(--line);padding:16px 22px;
+}
+#root .record-dialog .modal-head {top:0}
+#root .record-dialog .modal-actions {bottom:0;display:flex;align-items:center;flex-wrap:wrap}
+.summary-value {margin-right:auto;font:800 18px var(--title);color:var(--ink)}
+#root .record-dialog :is(.quick-sale-relations,.ap-sale-items) {
+  margin:16px 20px;padding:18px;background:var(--panel);border:1px solid var(--line);
+  color:var(--ink);border-radius:12px;
+}
+#root .record-dialog :is(.ap-sale-item,.ap-sale-item-total) {background:var(--raised);color:var(--ink)}
+#root .record-dialog :is(label,p,small) {color:var(--secondary);font-size:13px}
+#root .record-dialog h3 {font-size:16px;margin-bottom:12px}
+#root .record-dialog h3::before {content:'';display:inline-block;height:.8em;width:4px;background:var(--race);margin-right:9px}
+#root .record-dialog :is(input,select,textarea) {min-width:0;font-size:14px;font-weight:500;min-height:42px}
+#root .record-dialog .form-grid {align-items:end}
+@media(min-width:780px) {
+  #root .record-dialog .ap-sale-picker {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #root .record-dialog .ap-sale-item-total {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap}
+}
+@media(max-width:600px) {
+  #root .modal-backdrop:has(.record-dialog) {padding:0;display:block}
+  #root .app-shell .record-dialog {border-radius:0;max-height:100dvh;height:100dvh}
+  #root .record-dialog :is(.quick-sale-relations,.ap-sale-items) {margin:12px;padding:14px}
+  #root .record-dialog .summary-value {width:100%;font-size:16px}
+  #root .record-dialog .modal-actions {padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+  #root .record-dialog :is(input,select,textarea) {font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .record-dialog {animation:open-record .2s ease-out}
+  @keyframes open-record {from{opacity:0;transform:translateY(14px)}}
+}
