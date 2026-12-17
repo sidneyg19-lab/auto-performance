@@ -279,7 +279,7 @@ export default function InventoryPanel({
     <section className="panel ap-inventory">
       <div className="panel-head">
         <div>
-          <h3>Controle de estoques</h3>
+          <h3>Locais e movimentações</h3>
           <p>Acompanhe os saldos por local e o histórico de movimentações</p>
         </div>
       </div>
@@ -287,7 +287,7 @@ export default function InventoryPanel({
       <div className="ap-inventory-tabs">
         <button
           type="button"
-          className={tab === 'stocks' ? 'active' : ''}
+          aria-pressed={tab === 'stocks'} className={tab === 'stocks' ? 'active' : ''}
           onClick={() => setTab('stocks')}
         >
           Estoques e saldos
@@ -295,12 +295,12 @@ export default function InventoryPanel({
 
         <button
           type="button"
-          className={tab === 'moves' ? 'active' : ''}
+          aria-pressed={tab === 'moves'} className={tab === 'moves' ? 'active' : ''}
           onClick={() => setTab('moves')}
         >
           Movimentações
         </button>
-        <button type="button" className={tab === 'batch' ? 'active' : ''} onClick={() => setTab('batch')} disabled={loading}>Inventário em lote</button>
+        <button type="button" aria-pressed={tab === 'batch'} className={tab === 'batch' ? 'active' : ''} onClick={() => setTab('batch')} disabled={loading}>Inventário em lote</button>
       </div>
 
       {error && (
