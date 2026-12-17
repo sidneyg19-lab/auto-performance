@@ -176,9 +176,9 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
 
 export async function answer(text:string,scope:Scope,signal:AbortSignal):Promise<Answer> {
   if (!text.trim() || text.length>240) return {message:'Digite uma consulta de até 240 caracteres.'}
+  const admin=await verify(scope)
   const intent=await nativeInterpreter.interpret(text)
   if (!intent) return {message:'Posso consultar registros e indicadores ou abrir módulos. Tente uma sugestão ou informe nome, placa ou código.'}
-  const admin=await verify(scope)
   const read=reader(scope,signal)
   if (['profit','revenue','target','ranking'].includes(intent.tool)) {
     if (!admin || !scope.allowed.includes('dashboard')) return {message:restricted}

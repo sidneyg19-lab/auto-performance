@@ -5,6 +5,7 @@ import { PanelLeft, Activity, ArrowDownRight, ArrowUpRight, BadgeCheck, BarChart
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import './App.css'
+import Assistant from './performance-ai/Assistant'
 
 import { supabase } from './lib/supabase'
 import UserAccountMenu from './components/UserAccountMenu'
@@ -100,6 +101,9 @@ function App() {
 
   const [data, setData] = useState<Collection>(readStore)
 
+  const assistant=useRef<{open:(question?:string)=>void}>(null)
+  const [sessionUser,setSessionUser]=useState('')
+  const [selectedInvoice,setSelectedInvoice]=useState<string>()
   const [orgId, setOrgId] = useState<string | null>(null)
   const [cardRates, setCardRates] = useState<Record<number, number>>({})
   const [rateSaving, setRateSaving] = useState(false)
@@ -275,6 +279,7 @@ function App() {
 
       }
 
+      setSessionUser(auth.user.id)
       setOrgId(membership.organization_id)
       const [ratesResult, installmentResult] = await Promise.all([
         supabase.from('ap_card_rates').select('installments,rate_percent').eq('organization_id',membership.organization_id),
@@ -521,7 +526,7 @@ function App() {
   const soldUnits=filteredSoldItems.filter(i=>i.item_type==='product').reduce((sum,i)=>sum+Number(i.quantity||0),0)
   const title = page === 'dashboard' ? 'Visão geral' : page === 'settings' ? 'Configurações' : page === 'inventory' ? 'Controle de estoque' : page === 'hr' ? 'Funcionários e usuários' : modules.find(m => m.key === page)?.label ?? config[page]?.title
 
-  function navigate(p: string) { if (!can(p)) return; setPage(p); setSearch(''); setSidebar(false); window.scrollTo(0, 0) }
+  function navigate(p: string, recordId?:string) { if (!can(p)) return; setSelectedInvoice(p==='receivables'?recordId:undefined); setPage(p); setSearch(recordId??''); setSidebar(false); window.scrollTo(0, 0) }
 
   const [warrantyOrder, setWarrantyOrder] = useState<RecordItem | null>(null)
   const [warrantySale, setWarrantySale] = useState<RecordItem | null>(null)
@@ -1348,7 +1353,11 @@ const { data: saved, error } = await q.select('*').single()
     </aside>
 
     <div className="main-shell"><header className="topbar"><div className="top-left"><button aria-expanded={sidebar} className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menu"><Menu size={22}/></button><button type="button" className="rail-toggle" aria-label={compact ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!compact} onClick={() => setCompact(!compact)}><PanelLeft size={18}/></button><div className="breadcrumb"><span className="section-label">{section} / </span> <strong>{title}</strong></div></div><div className="top-right">
-        <ModuleFinder options={modules.filter(item => can(item.key))} navigate={navigate}/>
+        <ModuleFinder options={modules.filter(item => can(item.key))} navigate={navigate}
+          ask={query=>assistant.current?.open(query)}/>
+        {accessReady && orgId && sessionUser && <Assistant key={sessionUser+':'+orgId} ref={assistant}
+          page={page} scope={{org:orgId,user:sessionUser,period,allowed:modules.filter(item=>can(item.key)).map(item=>item.key)}}
+          options={modules.filter(item=>can(item.key))} navigate={navigate}/>}
         <span className="date-chip"><CalendarDays size={15}/> {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>{isAdmin && stockAlerts.length > 0 && !stockAlertDismissed && <button type="button" className="stock-shortcut" title="Estoque mínimo — abrir produtos" aria-label={`Estoque mínimo em ${stockAlerts.length} produtos. Abrir produtos`} onClick={() => { setStockAlertDismissed(true); navigate('products') }}><Boxes size={16}/>{stockAlerts.length}</button>}{can('receivables')&&<div className="ap-debt-alert-wrap"><button type="button" className={'ap-debt-bell '+(receivableAlerts.overdue?'is-overdue':receivableAlerts.soon?'is-soon':'')} onClick={()=>{setReceivableBellOpen(v=>!v);playReceivableSound()}} title="Alertas de contas a receber" aria-label="Abrir alertas de cobranças" aria-expanded={receivableBellOpen}><BellRing size={19}/>{receivableAlerts.overdue+receivableAlerts.soon>0&&<span className="ap-debt-count">{receivableAlerts.overdue+receivableAlerts.soon}</span>}</button>{receivableBellOpen&&<div className="ap-debt-popover"><strong>Central de cobranças</strong>{receivableAlertError?<p>Não foi possível consultar os alertas. Verifique as permissões.</p>:<><p>🔥 {receivableAlerts.overdue} vencidas · 🔔 {receivableAlerts.soon} vencendo em até 5 dias</p><p>{receivableAlerts.total} contas em aberto</p></>}<div className="ap-debt-actions"><button type="button" onClick={()=>setReceivableSoundEnabled(v=>!v)}>{receivableSoundEnabled?<Volume2 size={15}/>:<VolumeX size={15}/>} {receivableSoundEnabled?'Som ligado':'Som desligado'}</button><button type="button" onClick={()=>{setReceivableBellOpen(false);navigate('receivables')}}>Ver cobranças</button></div></div>}</div>}<button type="button" className="ap-theme-toggle" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={theme === 'light'}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}<span>{theme === 'dark' ? 'Claro' : 'Escuro'}</span></button><UserAccountMenu /></div></header>
 
       <main className="content" data-module={page}>
@@ -1421,7 +1430,7 @@ const { data: saved, error } = await q.select('*').single()
 
             <section className="panel"><div className="panel-head"><div><h3>Pulso da loja <Flame size={18} className={filteredSales.length ? "ignition" : ""} aria-hidden="true"/></h3><p>Indicadores operacionais</p></div></div><div className="pulse-list"><Pulse icon={Package} label="Produtos cadastrados" value={String(data.products.length)}/><Pulse icon={ArrowDownRight} label="Produtos em estoque baixo" value={String(stockAlerts.length)}/><Pulse icon={ClipboardList} label="Orçamentos abertos" value={String(data.quotes.filter(x => ['draft','sent'].includes(String(x.status))).length)}/><Pulse icon={Wrench} label="Ordens em andamento" value={String(data.work_orders.filter(x => ['waiting','in_progress'].includes(String(x.status))).length)}/></div></section></div>
 
-        </> : page === 'receivables' ? (orgId ? <ReceivablesPanel orgId={orgId} canReceive={can('sales','create')} onReceived={async()=>{await refreshAfterSale(orgId)}}/> : null) : page === 'inventory' ? (orgId ? <><div className="page-heading"><div><h1>Controle de estoque</h1><p>Controle por local, entradas, saídas e transferências</p></div></div><div className="ap-inventory-theme"><InventoryPanel orgId={orgId} products={data.products.map((p) => ({
+        </> : page === 'receivables' ? (orgId ? <ReceivablesPanel key={selectedInvoice} initialId={selectedInvoice} orgId={orgId} canReceive={can('sales','create')} onReceived={async()=>{await refreshAfterSale(orgId)}}/> : null) : page === 'inventory' ? (orgId ? <><div className="page-heading"><div><h1>Controle de estoque</h1><p>Controle por local, entradas, saídas e transferências</p></div></div><div className="ap-inventory-theme"><InventoryPanel orgId={orgId} products={data.products.map((p) => ({
   ...p,
   name: String(p.label || p.name || 'Produto sem nome').trim()
 }))} onUpdated={() => { if (orgId) void refreshStockDashboard(orgId) }}/></div></> : null) : page === 'hr' ? (orgId ? <HRManager orgId={orgId} /> : <div className="notice">Empresa não identificada.</div>) : page === 'settings' ? <><div className="page-heading"><div><div className="eyebrow">PREFERÊNCIAS</div><h1>Configurações</h1><p>Personalize as preferências da loja.</p></div></div><div className="panel settings-panel"><h3>Identidade da loja</h3><label>Nome da loja<input value={shopName} onChange={e => setShopName(e.target.value)} placeholder="Nome da empresa"/></label><p>O nome é salvo automaticamente apenas neste navegador. As permissões dos funcionários são gerenciadas por empresa.</p><div className="notice"><BadgeCheck size={17}/> Não use esta prévia com dados reais ou sensíveis antes da autenticação e validação das políticas RLS.</div></div><div className="panel settings-panel" style={{marginTop:16}}><h3>Taxas do cartão de crédito (1x a 18x)</h3><p>Taxas base por parcela, sem o adicional de 1 ponto percentual para Elo e Amex. Débito: 2,99%.</p><div className="form-grid">{Array.from({length:18},(_,i)=>i+1).map(n=><label key={n}>{n}x — acréscimo (%)<input type="number" min="0" max="100" step="0.01" value={cardRates[n]??''} onChange={e=>setCardRates(old=>({...old,[n]:Number(e.target.value)}))}/></label>)}</div><button className="primary-btn" disabled={rateSaving||!orgId} onClick={async()=>{if(!orgId)return;setRateSaving(true);try{const rows=Array.from({length:18},(_,i)=>({organization_id:orgId,installments:i+1,rate_percent:cardRates[i+1]}));if(rows.some(r=>r.rate_percent===undefined||!Number.isFinite(r.rate_percent)||r.rate_percent<0||r.rate_percent>100))throw Error('Preencha taxas validas de 1x a 18x');const {error}=await supabase.from('ap_card_rates').upsert(rows,{onConflict:'organization_id,installments'});if(error)throw error;alert('Taxas atualizadas com sucesso.');}catch(e){alert('Erro ao salvar taxas: '+(e instanceof Error?e.message:String(e)))}finally{setRateSaving(false)}}}>{rateSaving?'Salvando…':'Salvar tabela de taxas'}</button></div></> : <>
@@ -1723,7 +1732,7 @@ function GoalDial({ percent, enabled }: { percent: number; enabled: boolean }) {
   </div>
 }
 
-function ModuleFinder({options,navigate}:{options: (typeof modules)[number][]; navigate:(key:string)=>void}) {
+function ModuleFinder({options,navigate,ask}:{ask:(text:string)=>void; options: (typeof modules)[number][]; navigate:(key:string)=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const [query,setQuery] = useState('')
@@ -1748,6 +1757,11 @@ function ModuleFinder({options,navigate}:{options: (typeof modules)[number][]; n
     return () => window.removeEventListener('keydown',shortcut)
   },[])
 
+  function searchRecords() {
+    dialog.current?.close()
+    ask(query.trim())
+  }
+
   function choose(key:string) {
     dialog.current?.close()
     navigate(key)
@@ -1769,9 +1783,9 @@ function ModuleFinder({options,navigate}:{options: (typeof modules)[number][]; n
       }}>
       <div>
         <Search size={18}/>
-        <input ref={input} value={query} placeholder="Buscar por módulo ou grupo" aria-label="Nome do módulo"
+        <input ref={input} value={query} maxLength={240} placeholder="Módulo, nome, código ou pergunta" aria-label="Nome do módulo"
           onChange={e => setQuery(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter' && matches.length && !e.nativeEvent.isComposing) choose(matches[0].key) }}/>
+          onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { if (matches.length) choose(matches[0].key); else searchRecords() } }}/>
         <button type="button" onClick={() => dialog.current?.close()} aria-label="Fechar busca"><X size={18}/></button>
       </div>
       <ul>
@@ -1779,6 +1793,7 @@ function ModuleFinder({options,navigate}:{options: (typeof modules)[number][]; n
           <li key={key}><button type="button" onClick={() => choose(key)}><Icon size={18}/>{label}<small>{group}</small></button></li>)}
         {!matches.length && <li role="status">Nenhum módulo encontrado.</li>}
       </ul>
+      <button className="ai-global" onClick={searchRecords}><Search size={17}/> {query.trim()?'Pesquisar registros com Performance AI':'Abrir Performance AI'}</button>
     </dialog>
   </>
 }
