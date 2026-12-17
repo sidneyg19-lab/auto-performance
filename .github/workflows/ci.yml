@@ -42,8 +42,8 @@ jobs:
           VITE_SUPABASE_URL: https://ci.invalid
           VITE_SUPABASE_PUBLISHABLE_KEY: ci-offline
 
-      - name: Testes do projeto, se definidos
-        run: npm test --if-present
+      - name: Testes das consultas nativas
+        run: npm test
 
       - uses: actions/setup-python@v6
         with:

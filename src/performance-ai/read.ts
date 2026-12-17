@@ -21,7 +21,8 @@ const queries = {
   receipts:['ap_receivable_receipts','receivable_id,payments(amount,organization_id)'],
   cash_entries:['cash_entries','id,amount,description,occurred_at,entry_type'],
   payments:['payments','sale_id,paid_at,amount'],
-  sale_items:['sale_items','sale_id,product_id,description,item_type,quantity,unit_cost'],
+  descriptions:['sale_items','sale_id,description'],
+  sale_items:['sale_items','sale_id,product_id,item_type,quantity,unit_cost'],
   balances:['ap_stock_balances','product_id,quantity,location_id'],
   locations:['ap_stock_locations','id,name'],
   moves:['ap_stock_movements','id,product_id,quantity_delta,reason,created_at'],
@@ -49,14 +50,15 @@ export async function verify(scope:Scope) {
 function reader(scope:Scope,signal:AbortSignal):Read {
   const cache=new Map<Source,Promise<Row[]>>()
   async function load(source:Source) {
-    const guard=source==='payments'||source==='sale_items'?'sales':source==='receipts'?'receivables':
+    const guard=source==='payments'||source==='sale_items'||source==='descriptions'?'sales':source==='receipts'?'receivables':
       ['balances','locations','moves'].includes(source)?'products':permission(source)
     if (!scope.allowed.includes(guard)) throw Error('access')
+    if (signal.aborted) throw Error('aborted')
     const [table,fields]=queries[source]
     const select=fields==='*'?fields:'organization_id,'+fields
     const result=await supabase.from(table).select(select,{count:'exact'}).eq('organization_id',scope.org)
       .limit(1000).abortSignal(signal)
-    if (result.error || result.count!==result.data?.length) throw Error('incomplete')
+    if (result.error || !result.data || result.count!==result.data.length) throw Error('incomplete')
     const rows=result.data as unknown as Row[]
     if (rows.some(r=>r.organization_id!==scope.org)) throw Error('scope')
     return rows
@@ -81,7 +83,7 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
   const customers=['vehicles','quotes','work_orders','sales','receivables'].includes(section)?await names('customers','name'):null
   const vehicles=['quotes','work_orders','sales'].includes(section)?await names('vehicles','plate'):null
   const sales=section==='receivables'?await names('sales','customer_id'):null
-  const items=section==='sales'?await read('sale_items'):[]
+  const items=section==='sales'?await read('descriptions'):[]
   const receipts=section==='receivables'?await read('receipts'):[]
   const balances=section==='products' && ['available','empty','restock','location'].includes(tool)?await read('balances'):null
   const locations=tool==='location'?new Map((await read('locations')).map(l=>[l.id,l.name])):null
@@ -101,7 +103,7 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
         const price=row.sale_price
         if (intent.ceiling!==undefined && (price==null || numeric(price)>intent.ceiling)) continue
         if (intent.price!==undefined && (price==null || numeric(price)!==intent.price)) continue
-        info=join(row.sku,amount(price))
+        info=join(row.sku || row.code,amount(price))
         detail=join(row.category,row.description)
         extra.push(row.code,price)
         if (balances) {
@@ -144,7 +146,7 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
         const d=(row.details??{}) as Row
         title=join(d.equipment,d.model) || 'Garantia '+id.slice(0,8)
         info=join(d.serial,d.term,date(row.created_at))
-        detail=join(row.work_order_id?'OS '+str(row.work_order_id).slice(0,8):'',row.sale_id?'Venda '+str(row.sale_id).slice(0,8):'')
+        detail=join(d.coverage,d.exclusions,d.guidance,row.work_order_id?'OS '+str(row.work_order_id).slice(0,8):'',row.sale_id?'Venda '+str(row.sale_id).slice(0,8):'')
         extra.push(row.work_order_id,row.sale_id)
         break
       }
@@ -179,6 +181,7 @@ export async function answer(text:string,scope:Scope,signal:AbortSignal):Promise
   const admin=await verify(scope)
   const intent=await nativeInterpreter.interpret(text)
   if (!intent) return {message:'Posso consultar registros e indicadores ou abrir módulos. Tente uma sugestão ou informe nome, placa ou código.'}
+  if (signal.aborted) throw Error('aborted')
   const read=reader(scope,signal)
   if (['profit','revenue','target','ranking'].includes(intent.tool)) {
     if (!admin || !scope.allowed.includes('dashboard')) return {message:restricted}
@@ -196,12 +199,17 @@ export async function answer(text:string,scope:Scope,signal:AbortSignal):Promise
   for (let offset=0;offset<keys.length;offset+=3) {
     const batch=await Promise.allSettled(keys.slice(offset,offset+3).map(key=>collect(key,intent,read,scope)))
     for (const result of batch) {
-      if (result.status==='rejected') incomplete=true
+      if (result.status==='rejected') {
+        if (result.reason instanceof Error && result.reason.message==='scope') throw result.reason
+        incomplete=true
+      }
       else if (result.value.count) groups.push(result.value)
     }
     if (signal.aborted) throw Error('aborted')
   }
   const count=groups.reduce((n,g)=>n+g.count,0)
-  return {message: count ? count+' resultado(s) encontrados' : incomplete ? unavailable : 'Nenhum registro correspondente. Tente outro nome, código ou placa.',
-    groups,warning:incomplete && count?'Algumas fontes não puderam ser consultadas por completo.':undefined}
+  const pending=intent.tool==='quotes'?'Rascunhos e propostas enviadas.':intent.tool==='orders'?'Aguardando ou em andamento.':undefined
+  const summary=count===1?'1 resultado encontrado':count+' resultados encontrados'
+  return {message: count ? summary : incomplete ? unavailable : 'Nenhum registro correspondente. Tente outro nome, código ou placa.',
+    groups,warning:incomplete && count?'Algumas fontes não puderam ser consultadas por completo.':pending}
 }

@@ -25,11 +25,11 @@ const lexicon: [Section,RegExp][] = [
   ['customers',/\bclientes?\b/],['suppliers',/\bfornecedores?\b/],['services',/\bservicos?\b/],
   ['expenses',/\bdespesas?\b/],['cash_entries',/\bcaixa\b/],['goals',/\bmetas?\b/],['sales',/\bvendas?\b/],
 ]
-const filler = new Set(('a as o os ao de do da dos das por com para em ate e um uma qual quais que quem quanto quantos '+
+const filler = new Set(('a as o os ao de do da dos das por com para em ate e por favor um uma qual quais que quem quanto quantos '+
   'estao esta temos tem ha sao sem no na nos nas me mostre mostrar liste listar busque buscar pesquise pesquisar localize localizar '+
   'encontre procurar preciso quero saber ver todos todas determinado determinada cadastro cadastros codigo descricao categoria '+
   'preco valor venda vendas produtos produto clientes cliente veiculo veiculos carro placa proprietario modelo servico servicos fornecedores fornecedor '+
-  'orcamento orcamentos propostas proposta ordem ordens garantia garantias despesa despesas caixa meta metas estoque reposicao '+
+  'orcamento orcamentos propostas proposta ordem ordens garantia garantias despesa despesas caixa movimentacao financeiros financeiras meta metas estoque reposicao '+
   'possuem zerado baixo minimo precisam precisa repor esgotados esgotado disponiveis disponivel saldo aguardam aguardando aprovacao pendente pendentes abertas abertos '+
   'aberto contas conta receber pagamento pagamentos devedores local localizacao onde fica ficam movimentacoes movimentos ultimas sku').split(' '))
 
@@ -42,7 +42,9 @@ export const nativeInterpreter:Interpreter = {
     const metric = /mais vendidos/.test(q) ? 'ranking' : /lucro/.test(q) ? 'profit' : /meta.*mensal|falta.*meta/.test(q) ? 'target'
       : /vendemos|faturamento|total (de |das )?vendas|quanto.*vendas/.test(q) ? 'revenue' : undefined
     if (metric) {
-      if (/\d|\b(por|cliente|vendedor|unidade|filial|entre|media|previsao|comparar)\b/.test(q)) return null
+      const vocabulary = /^(quanto|qual|quais|o|os|a|as|que|sao|foi|e|ja|neste|nesse|no|do|de|da|das|para|atingir|alcancar|mes|este|hoje|ano|todo|periodo|selecionado|atual|mensal|vendemos|lucro|estimado|mais|vendidos|produtos|meta|faturamento|total|vendas|falta|mostre|listar|me)$/
+      if (q.split(' ').some(word=>!vocabulary.test(word))) return null
+      if (metric==='target' && period && period!=='month') return null
       return {tool:metric,period:metric==='target'?'month':period,terms:[]}
     }
     let section=lexicon.find(([,pattern])=>pattern.test(q))?.[0]
@@ -58,6 +60,7 @@ export const nativeInterpreter:Interpreter = {
     const amount = text.match(/(?:at[ée]\s*(?:r\$\s*)?|r\$\s*|pre[cç]o\s*(?:de\s*)?)(\d+(?:\.\d{3})*(?:,\d{1,2})?)(?![\d.,])/i)
     if (/\b(ate|acima|abaixo|entre)\b/.test(q) && (!amount || !/\bate\b/.test(q))) return null
     const price=amount ? Number(amount[1].replaceAll('.','').replace(',','.')) : undefined
+    if (amount && section && section!=='products') return null
     if (amount || ['empty','restock','available','location','moves'].includes(tool)) section='products'
     const terms=normalize(amount ? text.replace(amount[0],'') : text).split(' ').filter(t=>t && !filler.has(t))
     if (terms.length>12 || (!terms.length && !section)) return null
@@ -105,6 +108,7 @@ export function summarize(intent:Intent,period:string,today:string,rows:Record<s
   const sales=rows.sales.filter(s=>s.status!=='cancelled' && inPeriod(payments.get(s.id)?.paid_at || s.created_at))
   const ids=new Set(sales.map(s=>s.id))
   const items=(rows.sale_items || []).filter(i=>ids.has(i.sale_id))
+  if (sales.some(s=>s.id==null)) throw Error('missing')
   const revenue=sales.reduce((sum,s)=>sum+numeric(s.total ?? payments.get(s.id)?.amount),0)
   const suffix=' · '+labels[period]
   if (intent.tool==='ranking') {
@@ -126,10 +130,11 @@ export function summarize(intent:Intent,period:string,today:string,rows:Record<s
       warning:'Faturamento '+money(revenue)+' · Meta '+money(goal)}
   }
   if (intent.tool==='profit') {
+    if (items.some(i=>i.unit_cost==null || i.quantity==null)) return {message:'Faltam custos ou quantidades para estimar o lucro.'}
     const cost=items.reduce((n,i)=>n+Number(i.unit_cost||0)*Number(i.quantity||1),0)
     const spent=rows.expenses.filter(e=>inPeriod(e.paid_at || e.due_date || e.created_at)).reduce((n,e)=>n+numeric(e.amount),0)
     if (!Number.isFinite(cost)) throw Error('missing')
     return {message:'Lucro estimado'+suffix,value:money(revenue-cost-spent),warning:'Faturamento − custos dos itens − despesas, conforme o painel.'}
   }
-  return {message:'Faturamento'+suffix,value:money(revenue),warning:sales.length+' venda(s) não cancelada(s).'}
+  return {message:'Faturamento'+suffix,value:money(revenue),warning:sales.length===1?'1 venda não cancelada.':sales.length+' vendas não canceladas.'}
 }

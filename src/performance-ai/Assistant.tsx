@@ -105,13 +105,13 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
     navigate(key,id)
   }
 
-  async function run(raw:string) {
+  async function run(raw:string,link?:{key:string;id:string}) {
     const text=raw.trim()
     if (task.current || text.length>limit) return
     const now=Date.now()
     times.current=times.current.filter(time=>now-time<60000)
-    if (times.current.length>=12) {
-      setNotice('Limite de 12 consultas por minuto. Aguarde alguns segundos.')
+    if (times.current.length>=20) {
+      setNotice('Limite de 20 solicitações por minuto. Aguarde alguns segundos.')
       return
     }
     times.current.push(now)
@@ -128,10 +128,11 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
     },15000)
     try {
       const command=normalize(text).match(/^(?:abra|abrir|acesse|ir para) (?:o |a )?(?:cadastro de )?(.+)$/)
-      if (!text || command) {
+      if (!text || command || link) {
         await verify(scope)
         if (signal.aborted) return
         setVisible(true)
+        if (link) {visit(link.key,link.id);return}
         if (command) {
           const item=options.find(o=>normalize(o.label)===command[1])
           if (item) {setDraft('');visit(item.key);return}
@@ -217,7 +218,7 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
                 <td><details><summary>{hit.title}<ChevronDown size={14}/></summary>
                   <small>{hit.detail}</small><small>Referência {hit.id}</small></details></td>
                 <td>{hit.info}</td>
-                <td>{section!=='warranties' && <button aria-label={'Abrir '+hit.title} title="Abrir registro" onClick={()=>visit(section,hit.id)}><ArrowUpRight size={17}/></button>}</td>
+                <td>{section!=='warranties' && <button aria-label={'Abrir '+hit.title} title="Abrir registro" disabled={busy} onClick={()=>void run('',{key:section,id:hit.id})}><ArrowUpRight size={17}/></button>}</td>
               </tr>)}</tbody></table>
             </section>)}
           </article>)}
