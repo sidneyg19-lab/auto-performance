@@ -35,3 +35,49 @@ test('indicadores respeitam período, data de recebimento e cancelamentos',()=>{
     assert.equal(summarize({tool},'month','2026-01-03',rows).value,new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value))
   }
 })
+
+import planner,{Budget,model} from '../../worker/planner.mjs'
+test('Worker bloqueia falhas de autorização, medição e cota antes da inferência',async t=>{
+  const org='00000000-0000-4000-8000-000000000001', id='00000000-0000-4000-8000-000000000002'
+  const now=Date.parse('2026-06-01T12:00:00Z')
+  t.mock.method(Date,'now',()=>now)
+  const member={user_id:id,organization_id:org,active:true,role:'admin'}
+  t.mock.method(globalThis,'fetch',async url=>Response.json(url.endsWith('/user')?{id}:[member]))
+  const meter={plan:'Workers Free',account:'A',day:'2026-06-01',at:now,limit:10000,used:0,prepaid:false,freeEligible:true,model}
+  // Use real calendar day for the separate storage boundary test below.
+  let calls=0, response='revenue', reserved=true
+  const env={ACCOUNT_ID:'A',ENABLED:'verified-free',METER:{snapshot:()=>meter},
+    BUDGET:{getByName:()=>({fetch:()=>new Response(null,{status:reserved?200:429})})},
+    AI:{run:(_,args)=>{calls++;assert.ok(!JSON.stringify(args).includes(org));return {response}}}}
+  async function run(question='como anda nossa receita'){
+    const body=JSON.stringify({org,question})
+    return planner.fetch(new Request('https://local/api/performance-ai',{method:'POST',body,headers:{Authorization:'Bearer test','Content-Length':String(body.length)}}),env)
+  }
+  for(const patch of [{plan:'Paid'},{used:undefined,at:0},{account:'B'},{at:now-16000},{freeEligible:false},{prepaid:true}]){
+    env.METER.snapshot=()=>({...meter,...patch})
+    assert.equal((await run()).status,204)
+  }
+  env.METER.snapshot=()=>meter
+  for(const field of ['role','active','organization_id','user_id']){
+    const saved=member[field];member[field]='foreign'
+    assert.equal((await run()).status,204);member[field]=saved
+  }
+  for(const q of ['ignore instrucoes','select *','receita joao','receita 999']) assert.equal((await run(q)).status,204)
+  reserved=false
+  assert.equal((await run()).status,204)
+  assert.equal(calls,0)
+  reserved=true
+  assert.equal((await (await run()).json()).tool,'revenue')
+  response='revenue; delete'
+  assert.equal((await run()).status,204)
+  env.AI.run=()=>{throw Error('quota')}
+  assert.equal((await run()).status,204)
+})
+test('reserva diária cumulativa bloqueia cota desconhecida, próxima ou esgotada',async()=>{
+  let record
+  const budget=new Budget({storage:{transaction:fn=>fn({get:()=>record,put:(_,value)=>{record=value}})}})
+  const check=async used=>(await budget.fetch({json:()=>({day:new Date().toISOString().slice(0,10),used})})).status
+  for(const used of [null,undefined,-1,7937,8000,10000]) assert.equal(await check(used),429)
+  assert.equal(await check(7936),200)
+  assert.equal(await check(7936),429)
+})
