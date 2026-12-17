@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { PanelLeft, Activity, ArrowDownRight, ArrowUpRight, BadgeCheck, BarChart3, Boxes, CalendarDays, BellRing, Volume2, VolumeX, Sun, Moon, CarFront, ChevronDown, CircleDollarSign, ClipboardList, Download, FileDown, MessageCircle, ShieldCheck, Eye, XCircle, Pencil, CreditCard, PackageCheck, ArrowRightCircle, Printer, Flame, Gauge, LayoutDashboard, Menu, Package, Plus, Search, Settings2, ShoppingCart, Target, Trash2, Truck, Users, Wallet, Wrench, X } from 'lucide-react'
 
@@ -1334,7 +1334,7 @@ const { data: saved, error } = await q.select('*').single()
 
       <div className="brand"><div className="brand-symbol"><Gauge size={24}/></div><div><strong>AUTO<span>PERFORMANCE</span></strong><small>GESTÃO INTELIGENTE</small></div><button aria-label="Fechar menu" className="mobile-close" onClick={() => setSidebar(false)}><X size={20}/></button></div>
 
-      <div className="tenant"><div className="tenant-avatar">{ /aldeir/i.test(shopName) ? <img className="ap-tenant-logo" src={`${import.meta.env.BASE_URL}aldeir-logo.webp`} alt="Aldeir Auto Som"/> : 'AP' }</div><div className="tenant-text"><strong>{shopName}</strong><small>Minha empresa <ChevronDown size={12}/></small></div></div>
+      <div className="tenant"><div className="tenant-avatar">{ /aldeir/i.test(shopName) ? <img className="ap-tenant-logo" src={`${import.meta.env.BASE_URL}aldeir-logo.webp`} alt="Aldeir Auto Som"/> : 'AP' }</div><div className="tenant-text"><strong>{shopName}</strong><small>Minha empresa</small></div></div>
 
       <nav aria-label="Módulos">{['PAINEL', 'GESTÃO', 'OPERAÇÃO', 'FINANCEIRO', 'INTELIGÊNCIA', 'RH', 'SISTEMA'].map(g => <div className="nav-group" key={g}><div className="nav-heading">{g}</div>{modules.filter(m => m.group === g && can(m.key)).map(m => { const Icon = m.icon; return <button key={m.key} title={m.label} aria-label={m.label} aria-current={page === m.key ? "page" : undefined} className={`nav-item ${page === m.key ? 'active' : ''}`} onClick={() => navigate(m.key)}><Icon size={18}/><span>{m.label}</span>{m.key==='receivables'&&receivableAlerts.overdue+receivableAlerts.soon>0&&<span className={'ap-debt-nav-count '+(receivableAlerts.overdue?'is-overdue':'')}>{receivableAlerts.overdue+receivableAlerts.soon}</span>}{page === m.key && <span className="nav-dot"/>}</button> })}</div>)}</nav>
 
@@ -1342,7 +1342,9 @@ const { data: saved, error } = await q.select('*').single()
 
     </aside>
 
-    <div className="main-shell"><header className="topbar"><div className="top-left"><button aria-expanded={sidebar} className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menu"><Menu size={22}/></button><button type="button" className="rail-toggle" aria-label={compact ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!compact} onClick={() => setCompact(!compact)}><PanelLeft size={18}/></button><div className="breadcrumb"><span className="section-label">{section} / </span> <strong>{title}</strong></div></div><div className="top-right"><span className="date-chip"><CalendarDays size={15}/> {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>{isAdmin && stockAlerts.length > 0 && !stockAlertDismissed && <button type="button" className="stock-shortcut" title="Estoque mínimo — abrir produtos" aria-label={`Estoque mínimo em ${stockAlerts.length} produtos. Abrir produtos`} onClick={() => { setStockAlertDismissed(true); navigate('products') }}><Boxes size={16}/>{stockAlerts.length}</button>}{can('receivables')&&<div className="ap-debt-alert-wrap"><button type="button" className={'ap-debt-bell '+(receivableAlerts.overdue?'is-overdue':receivableAlerts.soon?'is-soon':'')} onClick={()=>{setReceivableBellOpen(v=>!v);playReceivableSound()}} title="Alertas de contas a receber" aria-label="Abrir alertas de cobranças" aria-expanded={receivableBellOpen}><BellRing size={19}/>{receivableAlerts.overdue+receivableAlerts.soon>0&&<span className="ap-debt-count">{receivableAlerts.overdue+receivableAlerts.soon}</span>}</button>{receivableBellOpen&&<div className="ap-debt-popover"><strong>Central de cobranças</strong>{receivableAlertError?<p>Não foi possível consultar os alertas. Verifique as permissões.</p>:<><p>🔥 {receivableAlerts.overdue} vencidas · 🔔 {receivableAlerts.soon} vencendo em até 5 dias</p><p>{receivableAlerts.total} contas em aberto</p></>}<div className="ap-debt-actions"><button type="button" onClick={()=>setReceivableSoundEnabled(v=>!v)}>{receivableSoundEnabled?<Volume2 size={15}/>:<VolumeX size={15}/>} {receivableSoundEnabled?'Som ligado':'Som desligado'}</button><button type="button" onClick={()=>{setReceivableBellOpen(false);navigate('receivables')}}>Ver cobranças</button></div></div>}</div>}<button type="button" className="ap-theme-toggle" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={theme === 'light'}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}<span>{theme === 'dark' ? 'Claro' : 'Escuro'}</span></button><UserAccountMenu /></div></header>
+    <div className="main-shell"><header className="topbar"><div className="top-left"><button aria-expanded={sidebar} className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menu"><Menu size={22}/></button><button type="button" className="rail-toggle" aria-label={compact ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!compact} onClick={() => setCompact(!compact)}><PanelLeft size={18}/></button><div className="breadcrumb"><span className="section-label">{section} / </span> <strong>{title}</strong></div></div><div className="top-right">
+        <ModuleFinder options={modules.filter(item => can(item.key))} navigate={navigate}/>
+        <span className="date-chip"><CalendarDays size={15}/> {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>{isAdmin && stockAlerts.length > 0 && !stockAlertDismissed && <button type="button" className="stock-shortcut" title="Estoque mínimo — abrir produtos" aria-label={`Estoque mínimo em ${stockAlerts.length} produtos. Abrir produtos`} onClick={() => { setStockAlertDismissed(true); navigate('products') }}><Boxes size={16}/>{stockAlerts.length}</button>}{can('receivables')&&<div className="ap-debt-alert-wrap"><button type="button" className={'ap-debt-bell '+(receivableAlerts.overdue?'is-overdue':receivableAlerts.soon?'is-soon':'')} onClick={()=>{setReceivableBellOpen(v=>!v);playReceivableSound()}} title="Alertas de contas a receber" aria-label="Abrir alertas de cobranças" aria-expanded={receivableBellOpen}><BellRing size={19}/>{receivableAlerts.overdue+receivableAlerts.soon>0&&<span className="ap-debt-count">{receivableAlerts.overdue+receivableAlerts.soon}</span>}</button>{receivableBellOpen&&<div className="ap-debt-popover"><strong>Central de cobranças</strong>{receivableAlertError?<p>Não foi possível consultar os alertas. Verifique as permissões.</p>:<><p>🔥 {receivableAlerts.overdue} vencidas · 🔔 {receivableAlerts.soon} vencendo em até 5 dias</p><p>{receivableAlerts.total} contas em aberto</p></>}<div className="ap-debt-actions"><button type="button" onClick={()=>setReceivableSoundEnabled(v=>!v)}>{receivableSoundEnabled?<Volume2 size={15}/>:<VolumeX size={15}/>} {receivableSoundEnabled?'Som ligado':'Som desligado'}</button><button type="button" onClick={()=>{setReceivableBellOpen(false);navigate('receivables')}}>Ver cobranças</button></div></div>}</div>}<button type="button" className="ap-theme-toggle" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={theme === 'light'}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}<span>{theme === 'dark' ? 'Claro' : 'Escuro'}</span></button><UserAccountMenu /></div></header>
 
       <main className="content" data-module={page}>
 
@@ -1695,4 +1697,64 @@ function GoalDial({ percent, enabled }: { percent: number; enabled: boolean }) {
     <strong>{enabled ? percent.toFixed(0)+'%' : '—'}</strong>
     <small>{enabled ? 'da meta mensal' : 'Sem meta definida'}</small>
   </div>
+}
+
+function ModuleFinder({options,navigate}:{options: (typeof modules)[number][]; navigate:(key:string)=>void}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const [query,setQuery] = useState('')
+  const normalize = (value:string) => value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim()
+  const matches = options.filter(item => normalize(item.label+' '+item.group).includes(normalize(query)))
+
+  function open() {
+    setQuery('')
+    dialog.current?.showModal()
+    input.current?.focus()
+  }
+
+  useEffect(() => {
+    function shortcut(event:KeyboardEvent) {
+      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
+      if (document.querySelector('dialog[open],.modal-backdrop,.ap-detail-overlay,.mobile-overlay,[aria-expanded=true][aria-label="Abrir minha conta"]')) return
+      if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select,[contenteditable]')) return
+      event.preventDefault()
+      open()
+    }
+    window.addEventListener('keydown',shortcut)
+    return () => window.removeEventListener('keydown',shortcut)
+  },[])
+
+  function choose(key:string) {
+    dialog.current?.close()
+    navigate(key)
+  }
+
+  return <>
+    <button className="finder-trigger" type="button" onClick={open} aria-label="Buscar módulo" aria-keyshortcuts="Control+k Meta+k">
+      <Search size={16}/><span>Buscar módulo</span><kbd>Ctrl K</kbd>
+    </button>
+    <dialog className="finder" ref={dialog} aria-label="Buscar módulo"
+      onKeyDown={event => {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+        event.preventDefault()
+        const results = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('li button'))
+        const index = results.findIndex(button => button === event.target)
+        const next = index < 0 && event.key === 'ArrowUp' ? results.length-1 : index+(event.key === 'ArrowDown' ? 1 : -1)
+        const target = results[next] ?? input.current
+        target?.focus()
+      }}>
+      <div>
+        <Search size={18}/>
+        <input ref={input} value={query} placeholder="Buscar por módulo ou grupo" aria-label="Nome do módulo"
+          onChange={e => setQuery(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && matches.length && !e.nativeEvent.isComposing) choose(matches[0].key) }}/>
+        <button type="button" onClick={() => dialog.current?.close()} aria-label="Fechar busca"><X size={18}/></button>
+      </div>
+      <ul>
+        {matches.map(({key,label,icon:Icon,group}) =>
+          <li key={key}><button type="button" onClick={() => choose(key)}><Icon size={18}/>{label}<small>{group}</small></button></li>)}
+        {!matches.length && <li role="status">Nenhum módulo encontrado.</li>}
+      </ul>
+    </dialog>
+  </>
 }
