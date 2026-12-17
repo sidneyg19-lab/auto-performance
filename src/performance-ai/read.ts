@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase'
-import { generativeEnabled, metrics, periods, plans, rewrite, type Context } from './conversation'
+import { generativeEnabled, metrics, periods, plannedQuestion, rewrite, type Context } from './conversation'
 import { normalize, match, money, nativeInterpreter, numeric, sections, summarize } from './engine'
 import type { Answer, Group, Hit, Intent, Row, Section } from './engine'
 
@@ -179,18 +179,19 @@ async function collect(section:Section,intent:Intent,read:Read,scope:Scope):Prom
   return {section,count:hits.length,hits:hits.slice(0,intent.section?30:5)}
 }
 
-async function classify(text:string,scope:Scope,signal:AbortSignal) {
+async function classify(text:string,scope:Scope,signal:AbortSignal,previous?:Context) {
   if(!generativeEnabled || !/^[a-zÀ-ÿ ?]+$/i.test(text) || text.length>160) return
   try {
     const {data}=await supabase.auth.getSession()
     if(data.session?.user.id!==scope.user) return
     const r=await fetch('/api/performance-ai',{method:'POST',redirect:'error',
       headers:{Authorization:'Bearer '+data.session.access_token,'Content-Type':'application/json'},
-      signal:AbortSignal.any([signal,AbortSignal.timeout(3500)]),
+      signal:AbortSignal.any([signal,AbortSignal.timeout(6500)]),
       body:JSON.stringify({org:scope.org,question:normalize(text)})})
     if(r.status!==200) return
     const {tool,remaining}=await r.json()
-    if(typeof tool==='string' && tool!=='summary' && Object.hasOwn(plans,tool)) return {query:plans[tool as keyof typeof plans],remaining:Number.isInteger(remaining) && remaining>=0 && remaining<=8000?remaining:undefined}
+    const query=plannedQuestion(tool,text,previous)
+    if(query && Number.isInteger(remaining) && remaining>=0 && remaining<20) return {query,remaining}
   } catch {return}
 }
 
@@ -232,8 +233,9 @@ export async function answer(raw:string,scope:Scope,signal:AbortSignal,previous?
   }
   let intent=await nativeInterpreter.interpret(text)
   let generated:Awaited<ReturnType<typeof classify>>
-  if(admin && scope.allowed.includes('dashboard') && intent?.tool==='search' && !intent.section && intent.terms.length>=2){
-    const plan=await classify(text,scope,signal)
+  if(admin && scope.allowed.includes('dashboard') && intent?.tool==='search' && intent.terms.length>=2 &&
+     /^(como|quais|quanto|qual|o que|me diga|mostre|quero entender|e )\b/.test(q)){
+    const plan=await classify(text,scope,signal,previous)
     if(plan){intent=await nativeInterpreter.interpret(plan.query); generated=plan}
   }
   if (!intent) return {message:'Posso consultar registros e indicadores ou abrir módulos. Tente uma sugestão ou informe nome, placa ou código.'}

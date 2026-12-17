@@ -13,7 +13,7 @@ class SmokeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         handler = partial(SimpleHTTPRequestHandler, directory="dist")
-        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        server = ThreadingHTTPServer(("127.0.0.1", 8787 if os.getenv("VITE_AI_VALIDATION") == "local" else 0), handler)
         cls.addClassCleanup(server.server_close)
         Thread(target=server.serve_forever, daemon=True).start()
         cls.addClassCleanup(server.shutdown)
@@ -188,6 +188,23 @@ class SmokeTests(unittest.TestCase):
             field.fill(text)
             field.press("Enter")
 
+
+        if os.getenv("VITE_AI_VALIDATION") == "local":
+            plans = []
+            def simulate(route):
+                plans.append(route.request.post_data_json)
+                if len(plans) == 1:
+                    return route.fulfill(json={"tool":"profit", "remaining":19})
+                return route.fulfill(status=204)
+            page.route(self.origin + "/api/performance-ai", simulate)
+            ask("Quanto sobrou depois dos custos?")
+            expect(panel.locator(".ai-source")).to_contain_text("Interpretação generativa")
+            expect(panel.locator(".ai-value")).to_contain_text("2.100,00")
+            ask("Quais itens tiveram maior saída em unidades?")
+            expect(panel.locator("article").last.locator(".ai-source")).to_have_text("Nativo")
+            self.assertEqual(len(plans), 2)
+            self.assertEqual(set(plans[0]), {"org", "question"})
+            panel.get_by_label("Limpar conversa").click()
 
         ask("Resumo gerencial neste mês")
         expect(panel.locator(".ai-cards")).to_contain_text("3.600,00")

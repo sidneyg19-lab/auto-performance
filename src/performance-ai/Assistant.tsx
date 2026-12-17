@@ -222,7 +222,7 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
             <div className="ai-question">{question}</div>
             <div className="ai-reply"><Sparkles size={16}/><strong>{result.message}</strong></div>
             <small className="ai-source">{result.generated?'Interpretação generativa · Dados nativos':'Nativo'}
-              {result.generated?.remaining!==undefined && ' · Margem na consulta de '+result.generated.remaining+' Neurons'}
+              {result.generated?.remaining!==undefined && ' · Limite local restante na consulta de '+result.generated.remaining+' chamadas'}
             </small>
             {result.cards && <div className="ai-cards">{result.cards.map(card=><div key={card.label}>
               <small>{card.label}</small><b>{card.value}</b><small>{card.note}</small>
@@ -261,7 +261,7 @@ export default function Assistant({scope,page,options,navigate,ref}:Props) {
             <textarea ref={input} rows={2} maxLength={limit} readOnly={busy} value={draft} placeholder={listening?'Ouvindo…':'Pergunte ou localize um registro…'}
               aria-label="Pergunta" onChange={e=>setDraft(e.target.value)}
               onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit()}}}/>
-            <div><small>{draft.length}/{limit} · {generativeEnabled?'Cota sob consulta':'IA generativa desligada'}</small>
+            <div><small>{draft.length}/{limit} · {generativeEnabled?'IA em validação local':'IA generativa desligada'}</small>
               {Voice && <button type="button" disabled={busy} aria-label={listening?'Parar ditado':'Ditar pergunta'} aria-pressed={listening} onClick={dictate}><AudioLines size={18}/></button>}
               <button type="submit" disabled={busy||!draft.trim()||listening} aria-label="Enviar pergunta"><ArrowUp size={18}/></button>
             </div>

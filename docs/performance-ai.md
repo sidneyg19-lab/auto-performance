@@ -51,19 +51,51 @@ A [tabela oficial](https://developers.cloudflare.com/workers-ai/platform/pricing
 
 Llama é candidato por consumo teórico. Precisão, compreensão em português, latência e consumo medido estão pendentes. Após validação financeira, comparar os quatro com as mesmas perguntas sintéticas, inclusive ambiguidades e recusas. Registrar acerto exato da ferramenta, recusas corretas, p50/p95 de tempo e Neurons por acerto. Isolar a medição dos demais consumidores. Não usar dados de clientes.
 
-### Conferência manual sem ativação
+### Homologação local com o binding remoto AI
 
-1. Abra dash.cloudflare.com e selecione a conta que contém o projeto Pages. Em Billing → Subscriptions, confira o plano **Workers Free** e o ID da conta. O plano da zona DNS não comprova o plano Workers.
-2. Em AI → Workers AI, consulte o uso diário agregado em Neurons. Verifique outros Workers e aplicativos que compartilham a cota. Confira o acesso ao modelo sem aceitar upgrade, adicionar créditos ou cadastrar cartão.
-3. Em AI Gateway, confira se não existe faturamento unificado, recarga automática ou saldo pré-pago aplicável. O adaptador usa binding direto, sem Gateway. Se houver dúvida, mantenha desligado. Não envie tokens, chaves ou dados de faturamento.
-4. Não configure rotas nem bindings agora. A verificação visual não substitui a medição contínua. Não há etapa manual que habilite esta versão com segurança.
+O plano Workers Free e a ausência de pagamento foram confirmados pelo responsável. O ambiente de desenvolvimento não tem sessão Cloudflare. A confirmação manual é válida somente para a homologação no dia UTC informado. O contador registra tentativas locais e não mede Neurons. O limite da Cloudflare no plano Free é compartilhado por toda a conta. Não use este procedimento se a conta mudar de plano, se houver faturamento unificado ou se a Cloudflare exigir contratação. Não adicione créditos.
 
-### Pré-requisitos técnicos para uma futura revisão
+O único binding remoto é AI. O Wrangler pode criar uma sessão temporária de proxy para ele. O Durable Object Budget e seus dados SQLite ficam locais no diretório de estado do Wrangler. A declaração de classe em worker/wrangler.jsonc não cria tabela no Supabase. Não execute deploy. Não use várias máquinas ou apague o estado para contornar o limite local.
 
-O arquivo worker/planner.mjs está fora do build Pages. A aplicação tem generativeEnabled=false. Para homologação futura será preciso implementar e auditar o serviço privado METER.snapshot(). Esse contrato interno não é uma API fornecida pela Cloudflare. Ele deve comprovar o ID da conta (account), plano (plan), modelo (model), elegibilidade gratuita (freeEligible), ausência de pré-pago (prepaid), dia UTC (day), instante real da leitura em ms (at), limite (limit) e total agregado (used). Nunca preencher com constantes, hora de download de dados defasados ou valores do navegador. Se não existir fonte confiável e gratuita com atualização suficiente, manter a integração desligada.
+#### Windows com PowerShell, Node 22.13+ ou 24, Git e navegador
 
-O Worker exigiria AI, METER e BUDGET (Durable Object Budget único por conta, armazenamento SQLite), ACCOUNT_ID, SUPABASE_URL e PUBLISHABLE_KEY. Seria necessário validar a gratuidade de todas essas dependências, testar concorrência e falhas no runtime real, revisar a rota de mesma origem POST /api/performance-ai e só então considerar ENABLED=verified-free e alteração explícita do cliente. Nenhuma configuração de publicação foi incluída.
+1. Abra o terminal na raiz do repositório atualizado. Se ainda não tiver o código, clone o repositório antes de entrar na pasta. Confira a conta correta em Cloudflare → Billing → Subscriptions e confirme Workers Free. Confirme que não há créditos ou forma de cobrança ativa. Use uma única conta para a sessão do Wrangler.
 
-O servidor aceita somente administradores/proprietários ativos após validação do JWT e vínculo via Supabase com RLS. Apenas termos de vocabulário fechado seguem ao classificador, sem histórico, números ou registros. A saída só pode selecionar uma das cinco chaves. Os dados permanecem nas consultas nativas. Falhas ou ausência de configuração preservam o interpretador local.
+```powershell
+git pull --ff-only origin main
+npm ci
+npx wrangler@4.176.0 login
+npx wrangler@4.176.0 whoami
+```
 
-Uma leitura com mais de 15 segundos, plano divergente ou último minuto do dia bloqueiam a inferência. A soma do uso informado, reservas do dia e nova reserva de 64 não pode passar de 8.000 Neurons. A margem exibível é interna e conservadora, pois o cálculo pode contar chamadas duas vezes. Reservas persistem mesmo em erro. O teto teórico é 125 chamadas por dia, menor com uso medido. A reserva é política local, sem garantia sobre preços futuros ou tráfego simultâneo de outros serviços. O bloqueio financeiro vigente é o desligamento integral.
+2. Autorize o Wrangler no navegador apenas na conta verificada. Se houver múltiplas contas, escolha a correta com `$env:CLOUDFLARE_ACCOUNT_ID = "ID_DA_CONTA_FREE"` antes de iniciar o servidor. Não compartilhe o ID ou as credenciais. O token Workers AI Read/Edit não é necessário para o binding nem substitui a autorização da sessão de desenvolvimento. Não cadastrar token em Pages, GitHub, Supabase ou variável VITE_.
+
+3. Para o teste com perguntas fixas, o build pode usar endereços inertes. Nesta sessão do PowerShell execute os comandos abaixo. Se já existir worker/.dev.vars, edite somente a linha FREE_CONFIRMED_UTC para a data UTC atual (AAAA-MM-DD) em vez de substituir o arquivo.
+
+```powershell
+$env:VITE_SUPABASE_URL = "https://ci.invalid"
+$env:VITE_SUPABASE_PUBLISHABLE_KEY = "ci-offline"
+$env:VITE_AI_VALIDATION = "local"
+npm run build
+$dia = [DateTime]::UtcNow.ToString("yyyy-MM-dd")
+if (!(Test-Path worker/.dev.vars)) { "FREE_CONFIRMED_UTC=$dia" | Set-Content worker/.dev.vars -Encoding ascii }
+npx wrangler@4.176.0 dev --config worker/wrangler.jsonc --ip 127.0.0.1 --port 8787
+```
+
+4. Verifique no terminal que AI está remoto e BUDGET local. Não prossiga se aparecer pedido de pagamento. Em outro terminal, na mesma pasta, rode uma vez o comando abaixo.
+
+```powershell
+node worker/check-live.mjs
+```
+
+O diagnóstico envia três perguntas fixas sem dados do sistema. Os resultados esperados são profit, ranking e restock. O campo ms é o tempo de ida e volta. remaining conta reservas locais restantes. Uma falha interrompe o teste. Não repita se houver rejeição de cota. É seguro compartilhar apenas os três resultados, sem logs de autenticação. Finalize com Ctrl+C no primeiro terminal. Não publique o build de validação.
+
+5. Para o ensaio da interface em uma conta de teste autorizada, encerre o primeiro terminal e abra um novo na raiz. Use os valores públicos do projeto de homologação nas variáveis VITE_SUPABASE_URL e VITE_SUPABASE_PUBLISHABLE_KEY e repita o build com VITE_AI_VALIDATION=local. Adicione SUPABASE_URL e PUBLISHABLE_KEY com os mesmos valores públicos em worker/.dev.vars. Nunca use service_role. Inicie o mesmo comando dev, abra http://127.0.0.1:8787 e autentique-se como administrador de teste. Pergunte “Quanto sobrou depois dos custos?” e depois “E hoje?”. Compare o resultado com “Lucro estimado hoje”. Verifique que um funcionário continua no modo nativo. Não use clientes reais para este ensaio.
+
+### Proteções e passagem para produção
+
+A interface exige build de validação e origem local. O Worker também exige a origem local. A rota de diagnóstico aceita apenas três exemplos internos, sem parâmetros de texto, sem Origin e com cabeçalho próprio. A rota da aplicação valida o usuário via Supabase Auth e o vínculo ativo admin/owner via JWT e RLS. O modelo recebe apenas a pergunta em vocabulário limitado. As cinco chaves possíveis são interpretadas localmente, sem aceitar SQL, valores ou nomes de produtos gerados.
+
+O Durable Object reserva atomicamente até 20 tentativas diárias compartilhadas no mesmo estado local, inclusive diagnósticos e falhas. Um erro do provedor bloqueia novas reservas até a virada UTC. Falha de armazenamento, data ausente, último minuto do dia, saída inválida ou timeout devolvem a consulta ao fluxo nativo. Chamadas já em andamento podem terminar. O contador local não detecta gastos de outros aplicativos, nem verifica automaticamente o plano.
+
+A implantação futura exige validar resultados reais, segurança entre organizações de teste e plano gratuito, provisionar um único contador SQLite compartilhado no Workers Free e revisar a rota autenticada de mesma origem sem o diagnóstico. A configuração atual não publica Worker nem altera Pages. A origem de produção permanece bloqueada em código. Não há chave de painel para ativar produção.

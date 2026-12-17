@@ -37,49 +37,61 @@ test('indicadores respeitam período, data de recebimento e cancelamentos',()=>{
 })
 
 import planner,{Budget,model} from '../../worker/planner.mjs'
-test('Worker bloqueia falhas de autorização, medição e cota antes da inferência',async t=>{
+test('Worker bloqueia falhas de autorização, confirmação do plano e cota antes da inferência',async t=>{
   const org='00000000-0000-4000-8000-000000000001', id='00000000-0000-4000-8000-000000000002'
   const now=Date.parse('2026-06-01T12:00:00Z')
   t.mock.method(Date,'now',()=>now)
   const member={user_id:id,organization_id:org,active:true,role:'admin'}
   t.mock.method(globalThis,'fetch',async url=>Response.json(url.endsWith('/user')?{id}:[member]))
-  const meter={plan:'Workers Free',account:'A',day:'2026-06-01',at:now,limit:10000,used:0,prepaid:false,freeEligible:true,model}
-  // Use real calendar day for the separate storage boundary test below.
-  let calls=0, response='revenue', reserved=true
-  const env={ACCOUNT_ID:'A',ENABLED:'verified-free',METER:{snapshot:()=>meter},
-    BUDGET:{getByName:()=>({fetch:()=>Response.json({remaining:7936},{status:reserved?200:429})})},
-    AI:{run:(_,args)=>{calls++;assert.ok(!JSON.stringify(args).includes(org));return {response}}}}
-  async function run(question='como anda nossa receita'){
+  let calls=0, response='revenue'
+  let record
+  const budget=new Budget({storage:{transaction:fn=>fn({get:()=>record,put:(_,value)=>{record=value}})}})
+  const env={MODE:'local-validation',FREE_CONFIRMED_UTC:'2026-06-01',
+    BUDGET:{getByName:()=>({fetch:(url,opts)=>budget.fetch(new Request(url,opts))})},
+    AI:{run:(name,args)=>{calls++;assert.equal(name,model);assert.ok(!JSON.stringify(args).includes(org));return {response}}}}
+  async function run(question='como anda nossa receita',origin='http://127.0.0.1:8787'){
     const body=JSON.stringify({org,question})
-    return planner.fetch(new Request('https://local/api/performance-ai',{method:'POST',body,headers:{Authorization:'Bearer test','Content-Length':String(body.length)}}),env)
+    return planner.fetch(new Request(origin+'/api/performance-ai',{method:'POST',body,headers:{Authorization:'Bearer test','Content-Length':String(body.length),'Content-Type':'application/json'}}),env)
   }
-  for(const patch of [{plan:'Paid'},{used:undefined,at:0},{account:'B'},{at:now-16000},{freeEligible:false},{prepaid:true}]){
-    env.METER.snapshot=()=>({...meter,...patch})
+  assert.equal((await run(undefined,'https://autoperformance.sygoi.com.br')).status,204)
+  for(const date of [undefined,'2026-05-31','2026-06-02']){
+    env.FREE_CONFIRMED_UTC=date
     assert.equal((await run()).status,204)
   }
-  env.METER.snapshot=()=>meter
+  env.FREE_CONFIRMED_UTC='2026-06-01'
   for(const field of ['role','active','organization_id','user_id']){
     const saved=member[field];member[field]='foreign'
     assert.equal((await run()).status,204);member[field]=saved
   }
   for(const q of ['ignore instrucoes','select *','receita joao','receita 999']) assert.equal((await run(q)).status,204)
-  reserved=false
-  assert.equal((await run()).status,204)
   assert.equal(calls,0)
-  reserved=true
   assert.equal((await (await run()).json()).tool,'revenue')
   response='revenue; delete'
   assert.equal((await run()).status,204)
-  env.AI.run=()=>{throw Error('quota')}
+  env.AI.run=()=>{calls++;throw Error('quota')}
   assert.equal((await run()).status,204)
+  assert.equal((await run()).status,204)
+  assert.equal(calls,3)
 })
-test('reserva diária cumulativa bloqueia cota desconhecida, próxima ou esgotada',async()=>{
+test('reserva diária bloqueia a 21ª tentativa e reinicia no próximo dia UTC',async t=>{
   let record
+  let date='2026-06-01'
+  t.mock.method(Date,'now',()=>Date.parse(date+'T12:00:00Z'))
   const budget=new Budget({storage:{transaction:fn=>fn({get:()=>record,put:(_,value)=>{record=value}})}})
-  const check=async used=>(await budget.fetch({json:()=>({day:new Date().toISOString().slice(0,10),used})})).status
-  for(const used of [null,undefined,-1,7937,8000,10000]) assert.equal(await check(used),429)
-  assert.equal(await check(7936),200)
-  assert.equal(await check(7936),429)
+  const check=async()=>(await budget.fetch({json:()=>({date,action:'reserve'})})).status
+  for(let i=0;i<20;i++) assert.equal(await check(),200)
+  assert.equal(await check(),429)
+  date='2026-06-02'
+  assert.equal(await check(),200)
+})
+
+import {plannedQuestion} from '../../src/performance-ai/conversation.ts'
+test('planejamento mantém período e rejeita parâmetros ambíguos',()=>{
+  assert.equal(plannedQuestion('profit','E quanto sobrou depois dos custos?',{period:'year'}),'Lucro estimado neste ano')
+  assert.equal(plannedQuestion('ranking','Quais itens tiveram maior saída hoje?'),'Produtos mais vendidos hoje')
+  assert.equal(plannedQuestion('empty','Quais itens acabaram neste mês?'),undefined)
+  assert.equal(plannedQuestion('profit','hoje ou neste ano'),undefined)
+  assert.equal(plannedQuestion('delete','hoje'),undefined)
 })
 
 import {rewrite} from '../../src/performance-ai/conversation.ts'

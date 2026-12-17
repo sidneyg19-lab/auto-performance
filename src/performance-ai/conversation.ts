@@ -19,5 +19,16 @@ export function rewrite(text:string,context:Context={}) {
     .replace(/^(?:o que (?:preciso|devo) (?:recomprar|comprar|repor)|quais itens estão acabando)\??$/i,'Produtos para reposição')
 }
 
-export const generativeEnabled=false
+export const generativeEnabled=typeof window!=='undefined' && window.location.origin==='http://127.0.0.1:8787' && import.meta.env.VITE_AI_VALIDATION==='local'
+
+export function plannedQuestion(tool:unknown,text:string,context?:Context){
+  if(typeof tool!=='string'||tool==='summary'||!Object.hasOwn(plans,tool)) return
+  const query=plans[tool as keyof typeof plans]
+  const q=normalize(text)
+  const explicit=Array.from(q.matchAll(/\b(hoje|mes|ano|todo o periodo)\b/g))
+  if(explicit.length>1) return
+  if(tool==='empty'||tool==='restock') return explicit.length?undefined:query
+  const period=explicit[0]?.[0] ?? (context?.period && q.startsWith('e ')?periods[context.period]:'')
+  return (query+' '+period).trim()
+}
 export const plans={...metrics,restock:'Produtos para reposição',empty:'Produtos sem estoque'}
