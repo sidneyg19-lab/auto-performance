@@ -378,3 +378,129 @@ html[data-ap-theme=light] {
   #root .table-tools {gap:10px}
   #root .app-shell .table-panel {padding:10px}
 }
+
+/* Instrument cluster */
+:root {
+  --warning:#ffcb7a;
+  --caution-bg:#241f18;
+  --lift:inset 0 1px 0 #ffffff08,0 4px 14px #0002;
+  --trace:#90b8ec;
+}
+html[data-ap-theme=light] {
+  --road:#f0f3f7;
+  --raised:#eaf0f6;
+  --secondary:#47566e;
+  --warning:#804000;
+  --caution-bg:#fff6e5;
+  --lift:0 1px 2px #2538530a,0 5px 16px #24384c08;
+  --trace:#325e99;
+}
+#root .content {padding:20px clamp(16px,2.2vw,36px) 48px}
+#root .page-heading {align-items:center;margin-bottom:18px}
+#root .page-heading h1 {font-size:clamp(24px,2.1vw,32px);margin:3px 0;line-height:1.2}
+#root .page-heading p {margin:4px 0 0}
+#root .app-shell .panel {box-shadow:var(--lift)}
+#root .content .kpi-grid:not(.ledger) {gap:12px}
+#root .app-shell .kpi-grid:not(.ledger) .kpi-card {
+  display:grid;grid-template-columns:minmax(0,1fr) 34%;align-items:center;
+  grid-template-rows:auto 1fr auto;padding:15px 17px;gap:8px 4px;
+  box-shadow:var(--lift);border:1px solid var(--line);position:relative;
+  background:linear-gradient(126deg,transparent 60%,color-mix(in srgb,var(--trace) 5%,transparent)),var(--panel);
+}
+#root .kpi-grid:not(.ledger) .kpi-card:first-child {
+  --trace:var(--accent);
+  box-shadow:inset 3px 0 var(--race),var(--lift);
+}
+#root .kpi-grid:not(.ledger) .kpi-card:nth-child(2) {--trace:var(--positive)}
+#root .kpi-grid:not(.ledger) .kpi-card:nth-child(4) {--trace:var(--warning)}
+#root .kpi-grid:not(.ledger) .kpi-top {grid-column:1/-1;flex-direction:row-reverse;justify-content:flex-end;gap:9px;font-size:13px}
+#root .kpi-grid:not(.ledger) .kpi-icon {
+  background:color-mix(in srgb,var(--trace) 10%,transparent);
+  color:var(--trace);width:30px;height:30px;flex-shrink:0;border-radius:9px;
+}
+#root .kpi-grid:not(.ledger) .kpi-card>strong {
+  grid-column:1/-1;margin:0;line-height:1.25;
+  font-size:clamp(21px,1.92vw,34px);font-weight:800;letter-spacing:-.045em;
+}
+#root .kpi-grid:not(.ledger) .kpi-card small {grid-column:1/-1;line-height:1.3}
+#root .kpi-grid .kpi-card:has(.trend) small {grid-column:1}
+.trend {color:var(--trace);line-height:0}
+.trend svg {width:100%;overflow:visible}
+.trend svg polyline {vector-effect:non-scaling-stroke;stroke-width:1.6px}
+.trend-key {text-align:right;font-size:11px;color:var(--secondary);margin:8px 0}
+.stock-watch,.stock-shortcut {
+  color:var(--warning);background:var(--caution-bg);
+  border:1px solid color-mix(in srgb,var(--warning) 35%,transparent);
+  font-weight:650;font-size:13px;border-radius:11px;
+}
+.stock-shortcut,.stock-watch summary {display:flex;align-items:center;gap:8px;cursor:pointer}
+.stock-shortcut {padding:0 10px;height:34px}
+.stock-watch {margin-top:12px}
+.stock-watch summary {list-style:none;padding:9px 14px;min-height:42px}
+.stock-watch summary::-webkit-details-marker {display:none}
+.stock-watch summary b {border-radius:7px;padding:2px 7px;color:var(--caution-bg);background:var(--warning)}
+.stock-watch summary span {margin-left:auto;font-size:12px}
+.stock-watch summary svg:last-child {transition:transform .2s}
+.stock-watch[open] summary svg:last-child {transform:rotate(180deg)}
+.stock-watch[open] .closed-caption,.stock-watch:not([open]) .open-caption {display:none}
+.stock-watch ul {list-style:none;margin:0;padding:0 14px;max-height:235px;overflow:auto}
+.stock-watch li {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:5px;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--warning) 25%,transparent)}
+.stock-watch li strong {color:var(--ink);overflow-wrap:anywhere}
+.stock-watch li [data-empty=true] {color:var(--accent)}
+#root .stock-watch .text-action {color:var(--warning);margin:12px 14px}
+#root .ap-stock-kpis .stock-count {color:var(--warning)}
+#root .dashboard-grid {gap:14px;margin-top:14px}
+#root .dashboard-grid .panel {padding:18px 20px;min-width:0}
+#root .dashboard-grid .panel-head p {margin:3px 0}
+#root .dashboard-grid .chart-panel {display:flex;flex-direction:column}
+#root .dashboard-grid .chart-wrap {flex:1;min-height:195px;height:auto;margin-top:18px}
+#root .day-tooltip {border-radius:12px;padding:14px;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 6px 20px #0002;font-size:12px}
+.day-tooltip div {display:flex;justify-content:space-between;gap:22px;margin-top:8px;color:var(--secondary)}
+.day-tooltip b {color:var(--ink)}
+#root .goal-dial {max-width:224px;margin:6px auto}
+.goal-dial .needle {transition:transform .6s ease-out}
+#root .goal-dial strong {top:44%;font-size:34px}
+#root .goal-panel .goal-values {margin:0 0 10px;text-align:left;font-size:13px}
+.goal-values span:last-child {text-align:right}
+.goal-values small {display:block;font-weight:500;font-size:11px;margin-bottom:4px;color:var(--secondary)}
+#root .goal-panel .text-action {margin-top:10px}
+#root .goal-panel .progress-track {height:4px}
+#root .ledger .kpi-card {padding:14px 17px}
+.loading-metrics {color:var(--secondary);font-size:13px}
+.loading-metrics>div {display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:16px}
+.loading-metrics i {height:132px;border-radius:16px;background:var(--raised)}
+@media(prefers-reduced-motion:no-preference) {
+  .loading-metrics i {animation:breathe .84s ease-in-out alternate infinite}
+  @keyframes breathe {to{opacity:.42}}
+  .trend polyline {animation:trace-in .55s ease-out}
+  @keyframes trace-in {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+@media(max-width:1130px) and (min-width:901px),(max-width:800px) {
+  #root .content .kpi-grid,.loading-metrics>div {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px) {
+  #root .content .kpi-grid:not(.ledger) {gap:8px}
+  #root .app-shell .kpi-grid:not(.ledger) .kpi-card {padding:12px;gap:7px 0}
+  #root .kpi-grid:not(.ledger) .kpi-card>strong {font-size:clamp(15px,4.25vw,24px)}
+  #root .kpi-grid:not(.ledger) .kpi-top {font-size:11px;gap:6px;flex-wrap:nowrap}
+  #root .kpi-grid:not(.ledger) .kpi-icon {width:22px;height:22px}
+  #root .kpi-grid:not(.ledger) .kpi-card small {grid-column:1/-1}
+  .trend {grid-column:1/-1;max-width:105px}
+  .trend-key {text-align:left;line-height:1.5}
+  #root .dashboard-grid .panel {padding:14px}
+  #root .dashboard-grid .chart-wrap {height:210px;flex:auto}
+  .stock-watch summary {padding:8px;gap:5px;font-size:12px}
+  .stock-shortcut {padding:0 6px;gap:4px}
+}
+#root .ap-stock-dashboard :is(.panel,.ap-stock-rankings,.ap-stock-kpis>div) {min-width:0;overflow-wrap:anywhere}
+#root .ap-stock-dashboard .panel-head {flex-wrap:wrap}
+@media(max-width:800px) {
+  #root .ap-stock-kpis {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #root .ap-stock-kpis>div {padding:10px}
+  #root .ap-stock-kpis strong {font-size:16px}
+  #root .page-heading {align-items:flex-start}
+}
+@media(max-width:360px) {
+  #root .ap-stock-kpis {grid-template-columns:1fr}
+  #root .ap-stock-kpis>div {flex-direction:row;justify-content:space-between;flex-wrap:wrap}
+}

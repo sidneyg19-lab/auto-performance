@@ -152,6 +152,7 @@ function App() {
   const [quickCustomer, setQuickCustomer] = useState(false)
   const [quickVehicle, setQuickVehicle] = useState(false)
   const [catalogErrors, setCatalogErrors] = useState<Record<string, string>>({})
+  const [loadingMetrics, setLoadingMetrics] = useState(true)
   const [financeErrors, setFinanceErrors] = useState<Record<string,string>>({})
   const [operationLoading, setOperationLoading] = useState(true)
   const [operationErrors, setOperationErrors] = useState<Record<string, string>>({})
@@ -313,6 +314,7 @@ function App() {
         const result = financeResults[i]
         if (result.error) setFinanceErrors(old => ({ ...old, [financialTables[i]]: result.error!.message }))
       }
+      setLoadingMetrics(false)
       const [salesR, itemsR, paymentsR, expensesR, cashR, goalsR] = financeResults
       if (!itemsR.error) setSaleItemRows(itemsR.data || [])
       const trackedR=await supabase.from('ap_item_sales').select('sale_id').eq('organization_id',membership.organization_id)
@@ -486,13 +488,25 @@ function App() {
 
   const goalPct = monthlyGoal > 0 ? Math.min(100, revenue / monthlyGoal * 100) : 0
 
+  // Reuse the dashboard date range. Only plot days with sales in the selected period.
   const chartData = useMemo(() => {
 
     const dates = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d.toLocaleDateString('en-CA') })
 
-    return dates.map(d => ({ name: d.slice(8), vendas: sales.filter(x => x.date === d).reduce((s, x) => s + number(x.amount), 0), despesas: expenses.filter(x => x.date === d).reduce((s, x) => s + number(x.amount), 0) }))
+    return dates.map(d => ({ date: d, name: d.slice(8), vendas: sales.filter(x => x.date === d).reduce((s, x) => s + number(x.amount), 0), despesas: expenses.filter(x => x.date === d).reduce((s, x) => s + number(x.amount), 0) }))
 
   }, [sales, expenses])
+
+  const activity = page === 'dashboard' && !Object.keys(financeErrors).length
+    ? chartData.flatMap(({date}) => {
+        const rows = filteredSales.filter(row => row.date === date)
+        if (!rows.length) return []
+        const total = rows.reduce((sum,row) => sum + number(row.amount), 0)
+        const costs = rows.reduce((sum,row) => sum + number(row.cost), 0)
+        const expenses = filteredExpenses.filter(row => row.date === date).reduce((sum,row) => sum + number(row.amount), 0)
+        return [{date, total, profit:total-costs-expenses, count:rows.length, ticket:total/rows.length}]
+      })
+    : []
 
   const saleItemPrice=(item:{type:'product'|'service';id:string;quantity:number;price?:number})=>{
     const entry=(item.type==='product'?data.products:data.services).find(p=>p.id===item.id)
@@ -1328,39 +1342,58 @@ const { data: saved, error } = await q.select('*').single()
 
     </aside>
 
-    <div className="main-shell"><header className="topbar"><div className="top-left"><button aria-expanded={sidebar} className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menu"><Menu size={22}/></button><button type="button" className="rail-toggle" aria-label={compact ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!compact} onClick={() => setCompact(!compact)}><PanelLeft size={18}/></button><div className="breadcrumb"><span className="section-label">{section} / </span> <strong>{title}</strong></div></div><div className="top-right"><span className="date-chip"><CalendarDays size={15}/> {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>{isAdmin && stockAlerts.length > 0 && !stockAlertDismissed && <button type="button" className="outline-btn" title="Estoque mínimo — abrir produtos" onClick={() => { setStockAlertDismissed(true); navigate('products') }} style={{color:'#ffb889',borderColor:'#a65d39'}}>⚠ {stockAlerts.length} em estoque mínimo</button>}{can('receivables')&&<div className="ap-debt-alert-wrap"><button type="button" className={'ap-debt-bell '+(receivableAlerts.overdue?'is-overdue':receivableAlerts.soon?'is-soon':'')} onClick={()=>{setReceivableBellOpen(v=>!v);playReceivableSound()}} title="Alertas de contas a receber" aria-label="Abrir alertas de cobranças" aria-expanded={receivableBellOpen}><BellRing size={19}/>{receivableAlerts.overdue+receivableAlerts.soon>0&&<span className="ap-debt-count">{receivableAlerts.overdue+receivableAlerts.soon}</span>}</button>{receivableBellOpen&&<div className="ap-debt-popover"><strong>Central de cobranças</strong>{receivableAlertError?<p>Não foi possível consultar os alertas. Verifique as permissões.</p>:<><p>🔥 {receivableAlerts.overdue} vencidas · 🔔 {receivableAlerts.soon} vencendo em até 5 dias</p><p>{receivableAlerts.total} contas em aberto</p></>}<div className="ap-debt-actions"><button type="button" onClick={()=>setReceivableSoundEnabled(v=>!v)}>{receivableSoundEnabled?<Volume2 size={15}/>:<VolumeX size={15}/>} {receivableSoundEnabled?'Som ligado':'Som desligado'}</button><button type="button" onClick={()=>{setReceivableBellOpen(false);navigate('receivables')}}>Ver cobranças</button></div></div>}</div>}<button type="button" className="ap-theme-toggle" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={theme === 'light'}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}<span>{theme === 'dark' ? 'Claro' : 'Escuro'}</span></button><UserAccountMenu /></div></header>
+    <div className="main-shell"><header className="topbar"><div className="top-left"><button aria-expanded={sidebar} className="icon-btn menu-btn" onClick={() => setSidebar(true)} aria-label="Abrir menu"><Menu size={22}/></button><button type="button" className="rail-toggle" aria-label={compact ? 'Expandir menu' : 'Recolher menu'} aria-expanded={!compact} onClick={() => setCompact(!compact)}><PanelLeft size={18}/></button><div className="breadcrumb"><span className="section-label">{section} / </span> <strong>{title}</strong></div></div><div className="top-right"><span className="date-chip"><CalendarDays size={15}/> {new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>{isAdmin && stockAlerts.length > 0 && !stockAlertDismissed && <button type="button" className="stock-shortcut" title="Estoque mínimo — abrir produtos" aria-label={`Estoque mínimo em ${stockAlerts.length} produtos. Abrir produtos`} onClick={() => { setStockAlertDismissed(true); navigate('products') }}><Boxes size={16}/>{stockAlerts.length}</button>}{can('receivables')&&<div className="ap-debt-alert-wrap"><button type="button" className={'ap-debt-bell '+(receivableAlerts.overdue?'is-overdue':receivableAlerts.soon?'is-soon':'')} onClick={()=>{setReceivableBellOpen(v=>!v);playReceivableSound()}} title="Alertas de contas a receber" aria-label="Abrir alertas de cobranças" aria-expanded={receivableBellOpen}><BellRing size={19}/>{receivableAlerts.overdue+receivableAlerts.soon>0&&<span className="ap-debt-count">{receivableAlerts.overdue+receivableAlerts.soon}</span>}</button>{receivableBellOpen&&<div className="ap-debt-popover"><strong>Central de cobranças</strong>{receivableAlertError?<p>Não foi possível consultar os alertas. Verifique as permissões.</p>:<><p>🔥 {receivableAlerts.overdue} vencidas · 🔔 {receivableAlerts.soon} vencendo em até 5 dias</p><p>{receivableAlerts.total} contas em aberto</p></>}<div className="ap-debt-actions"><button type="button" onClick={()=>setReceivableSoundEnabled(v=>!v)}>{receivableSoundEnabled?<Volume2 size={15}/>:<VolumeX size={15}/>} {receivableSoundEnabled?'Som ligado':'Som desligado'}</button><button type="button" onClick={()=>{setReceivableBellOpen(false);navigate('receivables')}}>Ver cobranças</button></div></div>}</div>}<button type="button" className="ap-theme-toggle" onClick={() => setTheme(t => t === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-label={theme === 'dark' ? 'Ativar tema claro' : 'Ativar tema escuro'} aria-pressed={theme === 'light'}>{theme === 'dark' ? <Sun size={18}/> : <Moon size={18}/>}<span>{theme === 'dark' ? 'Claro' : 'Escuro'}</span></button><UserAccountMenu /></div></header>
 
       <main className="content" data-module={page}>
 
-        {!accessReady ? <div className="notice">Validando acesso à empresa e permissões…</div> : !can(page) ? <div className="notice">Acesso não autorizado para este módulo. Solicite permissão ao administrador.</div> : page === 'dashboard' ? <>
+        {!accessReady ? <div className="notice">Validando acesso à empresa e permissões…</div> : !can(page) ? <div className="notice">Acesso não autorizado para este módulo. Solicite permissão ao administrador.</div> : page === 'dashboard' && loadingMetrics ? <div role="status" className="loading-metrics">
+          Preparando indicadores…<div>{[1,2,3,4].map(i => <i key={i}/>)}</div>
+        </div> : page === 'dashboard' ? <>
 
-          <div className="page-heading"><div><div className="eyebrow"><Activity size={14}/> CENTRAL DE CONTROLE</div><h1>Visão geral</h1><p>{shopName} · Desempenho do período selecionado</p></div><div className="heading-actions"><select className="select" aria-label="Período dos indicadores" value={period} onChange={e => setPeriod(e.target.value)}><option value="today">Hoje</option><option value="month">Este mês</option><option value="year">Este ano</option><option value="all">Todo o período</option></select><button className="primary-btn" disabled={!can('sales', 'create') || !can('sales') || !!financeErrors.sales}
+          <div className="page-heading"><div><div className="eyebrow"><Activity size={14}/> PAINEL COMERCIAL</div><h1>Visão geral</h1></div><div className="heading-actions"><select className="select" aria-label="Período dos indicadores" value={period} onChange={e => setPeriod(e.target.value)}><option value="today">Hoje</option><option value="month">Este mês</option><option value="year">Este ano</option><option value="all">Todo o período</option></select><button className="primary-btn" disabled={!can('sales', 'create') || !can('sales') || !!financeErrors.sales}
             onClick={() => { navigate('sales'); openNew('sales') }}><Plus size={17}/> Nova venda</button></div></div>
-
-          {isAdmin && stockAlerts.length > 0 && <section className="panel" style={{padding:18,marginBottom:18,border:'1px solid #a65d39'}} aria-label="Alertas de estoque mínimo">
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
-              <strong style={{color:'#ffb889'}}>⚠ Estoque mínimo: {stockAlerts.length} produto(s) precisam de atenção</strong>
-              <button type="button" className="outline-btn" onClick={() => navigate('products')}>Ver produtos</button>
-            </div>
-            <div style={{marginTop:10,display:'grid',gap:6}}>{stockAlerts.slice(0,6).map(p => <div key={p.id} style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}><span>{p.name}</span><span style={{color:stockQuantity(p.id) <= 0 ? '#ff8c8c' : '#ffce8a'}}>Disponível: {stockQuantity(p.id)} · Mínimo: {Number(p.minimum || 0)}{stockQuantity(p.id) <= 0 ? ' · ESGOTADO' : ''}</span></div>)}</div>
-            {stockAlerts.length > 6 && <small>Mais {stockAlerts.length - 6} produto(s) em alerta.</small>}
-          </section>}
-
 
           <div className="kpi-grid">
 
-            <Kpi icon={CircleDollarSign} label="Faturamento" value={currency(revenue)} foot="Vendas no período" tone="blue" />
+            <Kpi icon={CircleDollarSign} label="Faturamento" activity={activity} metric="total" value={currency(revenue)} foot="Vendas no período" tone="blue" />
 
-            <Kpi icon={ArrowUpRight} label="Lucro estimado" value={currency(profit)} foot="Receita − custos − despesas" tone="green" />
+            <Kpi icon={ArrowUpRight} label="Lucro estimado" activity={activity} metric="profit" value={currency(profit)} foot="Receita − custos − despesas" tone="green" />
 
-            <Kpi icon={ShoppingCart} label="Vendas realizadas" value={String(filteredSales.length)} foot="Registros no período" tone="purple" />
+            <Kpi icon={ShoppingCart} label="Vendas realizadas" activity={activity} metric="count" value={String(filteredSales.length)} foot="Registros no período" tone="purple" />
 
-            <Kpi icon={BarChart3} label="Ticket médio" value={currency(filteredSales.length ? revenue / filteredSales.length : 0)} foot="Valor médio por venda" tone="orange" />
+            <Kpi icon={BarChart3} label="Ticket médio" activity={activity} metric="ticket" value={currency(filteredSales.length ? revenue / filteredSales.length : 0)} foot="Valor médio por venda" tone="orange" />
           </div>
+          {activity.length >= 3 && <div className="trend-key">Dias com vendas · últimos 7 dias dentro do filtro</div>}
+          {isAdmin && stockAlerts.length > 0 && (
+            <details className="stock-watch">
+              <summary>
+                <Boxes size={17} aria-hidden="true"/>
+                Estoque mínimo
+                <b>{stockAlerts.length}</b>
+                <span><span className="closed-caption">Ver detalhes</span><span className="open-caption">Recolher</span></span><ChevronDown size={16} aria-hidden="true"/>
+              </summary>
+              <ul>{stockAlerts.map(product => {
+                const units = stockQuantity(product.id)
+                return <li key={product.id}>
+                  <strong>{product.name}</strong>
+                  <span data-empty={units <= 0}>{units <= 0 && 'Esgotado · '}Disponível {units} · Mínimo {Number(product.minimum || 0)}</span>
+                </li>
+              })}</ul>
+              <button type="button" className="text-action" onClick={() => navigate('products')}>Ver produtos →</button>
+            </details>
+          )}
           {can('receivables')&&receivableAlerts.overdue+receivableAlerts.soon>0&&<button type="button" className={'ap-debt-banner '+(receivableAlerts.overdue?'is-overdue':'is-soon')} onClick={()=>navigate('receivables')}><span className="ap-debt-banner-icon">{receivableAlerts.overdue?<Flame size={24}/>:<BellRing size={24}/>}</span><span><strong>{receivableAlerts.overdue?'Cobranças vencidas exigem atenção':'Cobranças próximas do vencimento'}</strong><small>{receivableAlerts.overdue} vencidas · {receivableAlerts.soon} vencendo em até 5 dias · {receivableAlerts.total} em aberto</small></span><span className="ap-debt-banner-link">Ver cobranças →</span></button>}
-          <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Desempenho financeiro</h3><p>Vendas e despesas por dia · últimos 7 dias</p></div><span className="legend"><i style={{background:'var(--positive)'}}/> Vendas <i style={{background:'var(--accent)',marginLeft:8}}/> Despesas</span></div><div className="chart-wrap" aria-label="Vendas e despesas nos últimos sete dias">
-              {!chartData.some(day => day.vendas || day.despesas) && <span className="chart-empty">Sem valores nos últimos 7 dias</span>}<ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} barGap={4}><CartesianGrid stroke="var(--line)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="name" stroke="var(--secondary)" fontSize={12} tickLine={false} axisLine={false}/><YAxis stroke="var(--secondary)" fontSize={12} tickLine={false} axisLine={false} width={65} tickFormatter={value => Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1})}/><Tooltip cursor={{ fill: 'transparent' }} contentStyle={{background:'var(--panel)',border:'1px solid var(--line)',borderRadius:12}} formatter={(v) => currency(Number(v))}/><Bar isAnimationActive="auto" dataKey="vendas" name="Vendas" fill="var(--positive)" radius={[5,5,0,0]} maxBarSize={28}/><Bar isAnimationActive="auto" dataKey="despesas" name="Despesas" fill="var(--accent)" radius={[5,5,0,0]} maxBarSize={28}/></BarChart></ResponsiveContainer></div></section>
-            <section className="panel goal-panel"><div className="panel-head"><div><h3>Meta de faturamento</h3><p>Período selecionado × meta do mês atual</p></div><Target size={19} className="muted-icon"/></div><GoalDial percent={goalPct} enabled={monthlyGoal > 0}/><div className="goal-values"><span>{currency(revenue)}</span><span>{monthlyGoal ? currency(monthlyGoal) : 'Meta não definida'}</span></div><div className="progress-track"><div style={{width:`${goalPct}%`}}/></div><button className="text-action" onClick={() => navigate('goals')}>{monthlyGoal ? 'Gerenciar metas' : 'Definir primeira meta'} →</button></section></div>
+          <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Desempenho financeiro</h3><p>Últimos 7 dias</p></div><span className="legend"><i style={{background:'var(--positive)'}}/> Vendas <i style={{background:'var(--accent)',marginLeft:8}}/> Despesas</span></div><div className="chart-wrap" aria-label="Vendas e despesas nos últimos sete dias">
+              {!chartData.some(day => day.vendas || day.despesas) && <span className="chart-empty">Sem valores nos últimos 7 dias</span>}<ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} barGap={4}><CartesianGrid stroke="var(--line)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="name" stroke="var(--secondary)" fontSize={12} tickLine={false} axisLine={false}/><YAxis stroke="var(--secondary)" fontSize={12} tickLine={false} axisLine={false} width={65} tickFormatter={value => Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1})}/><Tooltip cursor={{ fill: 'var(--raised)' }} content={({active,payload}) => {
+                const day = payload?.[0]?.payload
+                if (!active || !day) return null
+                return <div className="day-tooltip">
+                  <strong>{day.date.split('-').reverse().join('/')}</strong>
+                  <div>Vendas <b>{currency(day.vendas)}</b></div>
+                  <div>Despesas <b>{currency(day.despesas)}</b></div>
+                </div>
+              }}/><Bar isAnimationActive="auto" animationDuration={480} dataKey="vendas" name="Vendas" fill="var(--positive)" radius={[5,5,0,0]} maxBarSize={28}/><Bar isAnimationActive="auto" animationDuration={480} dataKey="despesas" name="Despesas" fill="var(--accent)" radius={[5,5,0,0]} maxBarSize={28}/></BarChart></ResponsiveContainer></div></section>
+            <section className="panel goal-panel"><div className="panel-head"><div><h3>Meta de faturamento</h3><p>Receita selecionada sobre a meta mensal</p></div><Target size={19} className="muted-icon"/></div><GoalDial percent={goalPct} enabled={monthlyGoal > 0}/><div className="goal-values"><span><small>Faturamento</small>{currency(revenue)}</span><span><small>Meta mensal</small>{monthlyGoal ? currency(monthlyGoal) : 'Meta não definida'}</span></div><div className="progress-track"><div style={{width:`${goalPct}%`}}/></div><button className="text-action" onClick={() => navigate('goals')}>{monthlyGoal ? 'Gerenciar metas' : 'Definir primeira meta'} →</button></section></div>
 
           <div className="kpi-grid ledger">
             <Kpi icon={ArrowDownRight} label="Despesas registradas" value={currency(spent)} foot="Despesas do período · não confundir com custos" tone="red" />
@@ -1372,7 +1405,7 @@ const { data: saved, error } = await q.select('*').single()
 
           <div className="ap-stock-dashboard">
             <div className="panel ap-stock-dashboard-inner"><div className="panel-head"><div><h3>Inteligência de produtos e estoque</h3><p>Indicadores reais do catálogo e das vendas do período</p></div><button className="text-action" onClick={()=>navigate('inventory')}>Gerenciar estoque →</button></div>
-              <div className="ap-stock-kpis"><div><small>Produtos cadastrados</small><strong>{data.products.length}</strong></div><div><small>Unidades vendidas</small><strong>{soldUnits}</strong></div><div><small>Estoque baixo</small><strong style={{color:'#fbbf24'}}>{stockAlerts.length}</strong></div><div><small>Valor em estoque (custo)</small><strong>{currency(stockTotalValue)}</strong></div></div>
+              <div className="ap-stock-kpis"><div><small>Produtos cadastrados</small><strong>{data.products.length}</strong></div><div><small>Unidades vendidas</small><strong>{soldUnits}</strong></div><div><small>Estoque baixo</small><strong className="stock-count">{stockAlerts.length}</strong></div><div><small>Valor em estoque (custo)</small><strong>{currency(stockTotalValue)}</strong></div></div>
               {stockError&&<p className="ap-stock-hint">Estoque por local ainda indisponível: execute a migração SQL para habilitar os novos controles.</p>}
             </div>
             <div className="ap-stock-rankings"><section className="panel"><h3>Top 5 produtos mais vendidos</h3><p>Por quantidade no período selecionado</p>{productRanking.length?productRanking.map((r,i)=><div className="ap-rank" key={r.id}><span>{i+1}. {data.products.find(p=>p.id===r.id)?.name||'Produto removido'}</span><b>{r.quantity} un.</b></div>):<p>Sem vendas de produtos neste período.</p>}</section><section className="panel"><h3>Serviços mais realizados</h3><p>Por quantidade no período selecionado</p>{serviceRanking.length?serviceRanking.map((r,i)=><div className="ap-rank" key={r.id}><span>{i+1}. {data.services.find(p=>p.id===r.id)?.name||'Serviço removido'}</span><b>{r.quantity}</b></div>):<p>Sem serviços vendidos neste período.</p>}</section></div>
@@ -1603,7 +1636,38 @@ const { data: saved, error } = await q.select('*').single()
 
 }
 
-function Kpi({icon:Icon,label,value,foot,tone}:{icon:typeof Activity;label:string;value:string;foot:string;tone:string}) { return <div className="kpi-card"><div className="kpi-top"><span>{label}</span><span className={`kpi-icon ${tone}`}><Icon size={19}/></span></div><strong>{value}</strong><small>{foot}</small></div> }
+type DailyActivity = { date:string; total:number; profit:number; count:number; ticket:number }
+type Metric = Exclude<keyof DailyActivity, 'date'>
+
+function Kpi({icon:Icon,label,value,foot,tone,activity,metric}:{
+  icon:typeof Activity; label:string; value:string; foot:string; tone:string
+  activity?: DailyActivity[]; metric?: Metric
+}) {
+  return <div className="kpi-card">
+    <div className="kpi-top"><span>{label}</span><span className={`kpi-icon ${tone}`}><Icon size={18}/></span></div>
+    <strong>{value}</strong>
+    <small>{foot}</small>
+    {activity && metric && activity.length >= 3 && <Trend days={activity} metric={metric} label={label}/>}
+  </div>
+}
+
+function Trend({days,metric,label}:{days:DailyActivity[];metric:Metric;label:string}) {
+  const values = days.map(day => day[metric])
+  const min = Math.min(...values)
+  const span = Math.max(...values) - min
+  const points = days.map(({date},i) => ({
+    x: 4 + (Date.parse(date)-Date.parse(days[0].date))/(Date.parse(days[days.length-1].date)-Date.parse(days[0].date))*152,
+    y: span ? 26 - (values[i]-min)/span*22 : 15
+  }))
+  const description = days.map(day => day.date.slice(5).split('-').reverse().join('/')+' · '+
+    (metric === 'count' ? day.count : currency(day[metric]))).join(', ')
+  return <div className="trend" title={description}>
+    <svg viewBox="0 0 160 30" role="img" aria-label={label+' nos dias com vendas. '+description}>
+      <polyline fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" points={points.map(p => p.x+','+p.y).join(' ')}/>
+      {points.map((p,i) => <circle key={days[i].date} cx={p.x} cy={p.y} r={i===points.length-1 ? 3.5 : 2.2} fill="currentColor"/>)}
+    </svg>
+  </div>
+}
 
 function Pulse({icon:Icon,label,value}:{icon:typeof Activity;label:string;value:string}) { return <div className="pulse-row"><span><Icon size={17}/>{label}</span><strong>{value}</strong></div> }
 
@@ -1614,12 +1678,16 @@ export default App
 
 function GoalDial({ percent, enabled }: { percent: number; enabled: boolean }) {
   const arc = 'M 32 136 A 96 96 0 1 1 208 136'
+  const sweep = Math.min(100, Math.max(0, percent))
   return <div className="goal-dial">
-    <svg viewBox="0 0 240 160" aria-hidden="true" fill="none">
-      <path d={arc} stroke="var(--line)" strokeWidth="12" strokeLinecap="round" />
-      <path className="dial-value" d={arc} stroke="var(--accent)" strokeWidth="12"
-        pathLength="100" strokeDasharray="100" strokeDashoffset={100 - percent}
+    <svg viewBox="0 -10 240 166" aria-hidden="true" fill="none">
+      <path d={arc} stroke="var(--line)" strokeWidth="8" strokeLinecap="round" />
+      <path className="dial-value" d={arc} stroke="var(--accent)" strokeWidth="8"
+        pathLength="100" strokeDasharray="100" strokeDashoffset={100 - sweep}
         opacity={enabled && percent > 0 ? 1 : 0} strokeLinecap="round" />
+      {enabled && <g className="needle" transform={`rotate(${(sweep-50)*2.27} 120 98)`}>
+        <path d="M115 14 L120 -1 L125 14 Z" fill="var(--ink)" stroke="var(--panel)" strokeWidth="1.5"/>
+      </g>}
       {Array.from({length:31}, (_,i) => <path key={i}
         transform={`rotate(${(i-15)*7.5} 120 98)`} d={i%5 ? 'M120 15v4' : 'M120 15v10'}
         stroke="var(--secondary)" strokeWidth={i%5 ? 1 : 2} />)}
