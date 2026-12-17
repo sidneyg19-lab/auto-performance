@@ -116,3 +116,42 @@ html[data-ap-theme=light] {
   .content>.page-heading {animation:enter-section .2s ease-out}
   @keyframes enter-section {from{opacity:0;transform:translateY(5px)}}
 }
+
+/* Instruments */
+#root .kpi-grid {gap:14px}
+#root .kpi-card {min-width:0;min-height:0;padding:18px}
+#root .kpi-card>strong {font-size:clamp(21px,2vw,34px);white-space:normal;overflow-wrap:anywhere}
+#root .kpi-top {align-items:center;font-weight:600;color:var(--secondary)}
+#root .kpi-icon {color:var(--secondary);background:var(--raised);border-radius:10px}
+#root .kpi-card:has(.blue):first-child {border-top:3px solid var(--race)}
+#root .kpi-icon.blue,#root .kpi-icon.red {color:var(--accent)}
+#root .kpi-icon.green {color:var(--positive)}
+#root .app-shell .ledger {
+  margin:18px 0;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:16px;
+  gap:0;
+}
+#root .app-shell .ledger .kpi-card {border:none;box-shadow:none;background:transparent;transform:none}
+#root .ledger .kpi-card>strong {font-size:20px;margin:5px 0}
+#root .ledger .kpi-icon {width:24px;height:24px;background:none}
+#root .chart-wrap {position:relative}
+.chart-empty {
+  position:absolute;top:40%;left:50%;transform:translateX(-50%);
+  padding:10px;background:var(--raised);color:var(--secondary);
+  border-radius:9px;z-index:1;font-size:12px;text-align:center;pointer-events:none;
+}
+.goal-dial {position:relative;max-width:275px;margin:16px auto;color:var(--ink)}
+.goal-dial svg {display:block;width:100%}
+.goal-dial strong,.goal-dial small {position:absolute;left:0;right:0;text-align:center}
+.goal-dial strong {top:43%;font:800 38px var(--title);letter-spacing:-.05em}
+.goal-dial small {top:77%;font-size:12px;color:var(--secondary)}
+.dial-value {transition:stroke-dashoffset .6s ease-out}
+#root .goal-values {color:var(--ink);font-weight:650;flex-wrap:wrap}
+#root .progress-track {background:var(--line)}
+#root .progress-track>div {background:var(--race)}
+#root .app-shell .text-action {color:var(--accent)}
+#root .ap-stock-kpis>div {background:var(--raised);border-color:var(--line)}
+#root .ap-stock-kpis small {color:var(--secondary)}
+#root .ap-stock-kpis strong {color:var(--ink)}

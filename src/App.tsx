@@ -1316,7 +1316,7 @@ const { data: saved, error } = await q.select('*').single()
 
         {!accessReady ? <div className="notice">Validando acesso à empresa e permissões…</div> : !can(page) ? <div className="notice">Acesso não autorizado para este módulo. Solicite permissão ao administrador.</div> : page === 'dashboard' ? <>
 
-          <div className="page-heading"><div><div className="eyebrow"><Activity size={14}/> CENTRAL DE CONTROLE</div><h1>Visão geral <span className="wave">✦</span></h1><p>Acompanhe o desempenho e tome decisões com clareza.</p></div><div className="heading-actions"><select className="select" value={period} onChange={e => setPeriod(e.target.value)}><option value="today">Hoje</option><option value="month">Este mês</option><option value="year">Este ano</option><option value="all">Todo o período</option></select><button className="primary-btn" disabled={!can('sales', 'create')} onClick={() => navigate('sales')}><Plus size={17}/> Nova venda</button></div></div>
+          <div className="page-heading"><div><div className="eyebrow"><Activity size={14}/> CENTRAL DE CONTROLE</div><h1>Visão geral</h1><p>{shopName} · Desempenho do período selecionado</p></div><div className="heading-actions"><select className="select" aria-label="Período dos indicadores" value={period} onChange={e => setPeriod(e.target.value)}><option value="today">Hoje</option><option value="month">Este mês</option><option value="year">Este ano</option><option value="all">Todo o período</option></select><button className="primary-btn" disabled={!can('sales', 'create')} onClick={() => navigate('sales')}><Plus size={17}/> Nova venda</button></div></div>
 
           {isAdmin && stockAlerts.length > 0 && <section className="panel" style={{padding:18,marginBottom:18,border:'1px solid #a65d39'}} aria-label="Alertas de estoque mínimo">
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap'}}>
@@ -1337,16 +1337,19 @@ const { data: saved, error } = await q.select('*').single()
             <Kpi icon={ShoppingCart} label="Vendas realizadas" value={String(filteredSales.length)} foot="Registros no período" tone="purple" />
 
             <Kpi icon={BarChart3} label="Ticket médio" value={currency(filteredSales.length ? revenue / filteredSales.length : 0)} foot="Valor médio por venda" tone="orange" />
+          </div>
+          {can('receivables')&&receivableAlerts.overdue+receivableAlerts.soon>0&&<button type="button" className={'ap-debt-banner '+(receivableAlerts.overdue?'is-overdue':'is-soon')} onClick={()=>navigate('receivables')}><span className="ap-debt-banner-icon">{receivableAlerts.overdue?<Flame size={24}/>:<BellRing size={24}/>}</span><span><strong>{receivableAlerts.overdue?'Cobranças vencidas exigem atenção':'Cobranças próximas do vencimento'}</strong><small>{receivableAlerts.overdue} vencidas · {receivableAlerts.soon} vencendo em até 5 dias · {receivableAlerts.total} em aberto</small></span><span className="ap-debt-banner-link">Ver cobranças →</span></button>}
+          <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Desempenho financeiro</h3><p>Vendas e despesas por dia · últimos 7 dias</p></div><span className="legend"><i style={{background:'var(--positive)'}}/> Vendas <i style={{background:'var(--accent)',marginLeft:8}}/> Despesas</span></div><div className="chart-wrap">
+              {!chartData.some(day => day.vendas || day.despesas) && <span className="chart-empty">Sem valores nos últimos 7 dias</span>}<ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} barGap={4}><CartesianGrid stroke="var(--line)" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="name" stroke="var(--secondary)" fontSize={12} tickLine={false} axisLine={false}/><YAxis stroke="var(--secondary)" fontSize={12} tickLine={false} axisLine={false} width={65} tickFormatter={value => Number(value).toLocaleString('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1})}/><Tooltip cursor={{ fill: 'transparent' }} contentStyle={{background:'var(--panel)',border:'1px solid var(--line)',borderRadius:12}} formatter={(v) => currency(Number(v))}/><Bar dataKey="vendas" name="Vendas" fill="var(--positive)" radius={[5,5,0,0]} maxBarSize={28}/><Bar dataKey="despesas" name="Despesas" fill="var(--accent)" radius={[5,5,0,0]} maxBarSize={28}/></BarChart></ResponsiveContainer></div></section>
+            <section className="panel goal-panel"><div className="panel-head"><div><h3>Meta de faturamento</h3><p>Período selecionado × meta do mês atual</p></div><Target size={19} className="muted-icon"/></div><GoalDial percent={goalPct} enabled={monthlyGoal > 0}/><div className="goal-values"><span>{currency(revenue)}</span><span>{monthlyGoal ? currency(monthlyGoal) : 'Meta não definida'}</span></div><div className="progress-track"><div style={{width:`${goalPct}%`}}/></div><button className="text-action" onClick={() => navigate('goals')}>{monthlyGoal ? 'Gerenciar metas' : 'Definir primeira meta'} →</button></section></div>
+
+          <div className="kpi-grid ledger">
             <Kpi icon={ArrowDownRight} label="Despesas registradas" value={currency(spent)} foot="Despesas do período · não confundir com custos" tone="red" />
             <Kpi icon={ArrowDownRight} label="Entradas no caixa" value={currency(cashIncome)} foot="Recebimentos efetivamente lançados" tone="green" />
             <Kpi icon={ArrowUpRight} label="Saídas do caixa" value={currency(cashExpense)} foot="Pagamentos efetivamente lançados" tone="red" />
             <Kpi icon={Wallet} label="Saldo movimentado" value={currency(cashIncome - cashExpense)} foot="Entradas − saídas do período; não é saldo bancário" tone="blue" />
 
           </div>
-
-          {can('receivables')&&receivableAlerts.overdue+receivableAlerts.soon>0&&<button type="button" className={'ap-debt-banner '+(receivableAlerts.overdue?'is-overdue':'is-soon')} onClick={()=>navigate('receivables')}><span className="ap-debt-banner-icon">{receivableAlerts.overdue?<Flame size={24}/>:<BellRing size={24}/>}</span><span><strong>{receivableAlerts.overdue?'Cobranças vencidas exigem atenção':'Cobranças próximas do vencimento'}</strong><small>{receivableAlerts.overdue} vencidas · {receivableAlerts.soon} vencendo em até 5 dias · {receivableAlerts.total} em aberto</small></span><span className="ap-debt-banner-link">Ver cobranças →</span></button>}
-          <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><h3>Desempenho financeiro</h3><p>Vendas e despesas por dia · últimos 7 dias</p></div><span className="legend"><i style={{background:'#34d399'}}/> Vendas <i style={{background:'#fb7185',marginLeft:8}}/> Despesas</span></div><div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} barGap={4}><CartesianGrid stroke="#2d2a2a" strokeDasharray="3 5" vertical={false}/><XAxis dataKey="name" stroke="#908a8b" tickLine={false} axisLine={false}/><YAxis stroke="#908a8b" tickLine={false} axisLine={false} width={48}/><Tooltip cursor={{ fill: 'transparent' }} contentStyle={{background:'#231f20',border:'1px solid #4b4646',borderRadius:12}} formatter={(v) => currency(Number(v))}/><Bar dataKey="vendas" name="Vendas" fill="#34d399" radius={[5,5,0,0]} maxBarSize={28}/><Bar dataKey="despesas" name="Despesas" fill="#fb7185" radius={[5,5,0,0]} maxBarSize={28}/></BarChart></ResponsiveContainer></div></section>
-            <section className="panel goal-panel"><div className="panel-head"><div><h3>Meta de faturamento</h3><p>Objetivo do mês atual</p></div><Target size={19} className="muted-icon"/></div><div className="goal-ring" style={{background:`conic-gradient(#ed6d79 ${goalPct}%, #322e2f ${goalPct}% 100%)`}}><div><strong>{monthlyGoal ? `${goalPct.toFixed(0)}%` : "—"}</strong><small>{monthlyGoal ? "atingido" : "Sem meta definida"}</small></div></div><div className="goal-values"><span>{currency(revenue)}</span><span>{monthlyGoal ? currency(monthlyGoal) : 'Meta não definida'}</span></div><div className="progress-track"><div style={{width:`${goalPct}%`}}/></div><button className="text-action" onClick={() => navigate('goals')}>{monthlyGoal ? 'Gerenciar metas' : 'Definir primeira meta'} →</button></section></div>
 
           <div className="ap-stock-dashboard">
             <div className="panel ap-stock-dashboard-inner"><div className="panel-head"><div><h3>Inteligência de produtos e estoque</h3><p>Indicadores reais do catálogo e das vendas do período</p></div><button className="text-action" onClick={()=>navigate('inventory')}>Gerenciar estoque →</button></div>
@@ -1556,3 +1559,20 @@ function Empty({text}:{text:string}) { return <div className="empty-state"><Boxe
 
 export default App
 
+
+function GoalDial({ percent, enabled }: { percent: number; enabled: boolean }) {
+  const arc = 'M 32 136 A 96 96 0 1 1 208 136'
+  return <div className="goal-dial">
+    <svg viewBox="0 0 240 160" aria-hidden="true" fill="none">
+      <path d={arc} stroke="var(--line)" strokeWidth="12" strokeLinecap="round" />
+      <path className="dial-value" d={arc} stroke="var(--accent)" strokeWidth="12"
+        pathLength="100" strokeDasharray="100" strokeDashoffset={100 - percent}
+        opacity={enabled && percent > 0 ? 1 : 0} strokeLinecap="round" />
+      {Array.from({length:31}, (_,i) => <path key={i}
+        transform={`rotate(${(i-15)*7.5} 120 98)`} d={i%5 ? 'M120 15v4' : 'M120 15v10'}
+        stroke="var(--secondary)" strokeWidth={i%5 ? 1 : 2} />)}
+    </svg>
+    <strong>{enabled ? percent.toFixed(0)+'%' : '—'}</strong>
+    <small>{enabled ? 'da meta mensal' : 'Sem meta definida'}</small>
+  </div>
+}
