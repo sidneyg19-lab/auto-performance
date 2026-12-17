@@ -260,3 +260,31 @@ html[data-ap-theme=light] {
   #root .ap-inventory-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   #root .ap-inventory-tabs button {padding:6px 2px;font-size:11px;overflow-wrap:anywhere}
 }
+
+/* Achievement feedback */
+.goal-stages {display:flex;align-items:center;gap:24px;margin-bottom:20px;flex-wrap:wrap}
+.goal-stages .goal-dial {width:210px;margin:0 auto}
+.goal-stages>div:last-child {flex:1 1 270px}
+.goal-stages p {font-size:13px;color:var(--secondary);margin:8px 0 18px}
+.goal-stages ol {padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.goal-stages li {
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;background:var(--road);
+  border-radius:10px;padding:14px 6px;color:var(--secondary);font-size:13px;font-weight:700;
+}
+.goal-stages li[data-reached=true] {color:var(--ink);box-shadow:inset 0 -3px var(--race)}
+.ignition {color:var(--accent);fill:currentColor;transform-origin:center bottom}
+.sale-toast {
+  position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:100000;
+  display:flex;align-items:center;gap:10px;font-weight:700;padding:14px 22px;
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 12px 36px #0003;pointer-events:none;white-space:nowrap;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ignition {animation:ignite .46s ease-in-out alternate 6}
+  @keyframes ignite {
+    0% {transform:scale(.9,1.08) rotate(-7deg)}
+    55% {transform:scale(1.06,.92) rotate(5deg)}
+    100% {transform:scale(.96,1.15) rotate(-2deg);color:#e77915}
+  }
+  #root .ap-celebration span {animation-duration:1.55s}
+}

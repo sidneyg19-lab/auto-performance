@@ -505,7 +505,12 @@ function App() {
 
   const [warrantyOrder, setWarrantyOrder] = useState<RecordItem | null>(null)
   const [warrantySale, setWarrantySale] = useState<RecordItem | null>(null)
-  const [celebrate] = useState(false)
+  const [celebration, setCelebration] = useState(0)
+  useEffect(() => {
+    if (!celebration) return
+    const timer = window.setTimeout(() => setCelebration(0), 2300)
+    return () => window.clearTimeout(timer)
+  }, [celebration])
 
   async function approveQuote(r:RecordItem){
     if(!orgId||!window.confirm('Cliente aprovou o orçamento? Gerar OS agora?'))return
@@ -556,7 +561,7 @@ function App() {
     const {error}=await supabase.rpc('ap_pay_os_sale',{p_org:orgId,p_sale:paySale.id,p_method:payMethod,p_installments:payMethod==='credit'?Number(payInstallments):1,p_brand:['credit','debit'].includes(payMethod)?payBrand:null,p_locations:payLocations})
     setSaving(false)
     if(error){alert('Pagamento não realizado: '+error.message);return}
-    setPaySale(null);await refreshAfterSale(orgId);alert('Pagamento confirmado, caixa e estoque atualizados.')
+    setPaySale(null);await refreshAfterSale(orgId);alert('Pagamento confirmado, caixa e estoque atualizados.');setCelebration(previous => previous + 1)
   }
   function quoteHtml(r:RecordItem){
     const customer=data.customers.find(c=>c.id===r.customer_id)
@@ -1108,7 +1113,7 @@ let y = 0
             setSearch('')
             try { await refreshAfterSale(orgId) }
             catch (refreshError) { console.error('Venda salva; falha na atualização:', refreshError); alert('Venda salva, mas não foi possível atualizar todos os dados. Reabra a tela para consultar.'); return }
-            alert('Venda registrada com sucesso!')
+            setCelebration(previous => previous + 1)
             return
           }
           // RPC legada: venda avulsa, cliente e veículo novos.
@@ -1136,7 +1141,7 @@ p_date: form.date || today(),
           setSearch('')
           try { await refreshAfterSale(orgId) }
           catch (refreshError) { console.error('Venda salva; falha na atualização:', refreshError); alert('Venda salva, mas não foi possível atualizar todos os dados. Reabra a tela para consultar.'); return }
-          alert('Venda registrada com sucesso!')
+          setCelebration(previous => previous + 1)
         } else {
           const payload = page === 'expenses' ? {
             organization_id:orgId, description:form.description.trim(), category:form.category || null,
@@ -1368,7 +1373,7 @@ const { data: saved, error } = await q.select('*').single()
           </div>
           <div className="bottom-grid"><section className="panel"><div className="panel-head"><div><h3>Atividade recente</h3><p>Últimas vendas cadastradas</p></div><button className="text-action" onClick={() => navigate('sales')}>Ver todas →</button></div>{sales.length ? <div className="activity-list">{sales.slice(0,5).map(s => <div className="activity-item" key={s.id}><span className="activity-icon"><ShoppingCart size={17}/></span><div><strong>{s.description}</strong><small>{s.customer || 'Venda avulsa'} · {s.date || 'Sem data'}</small></div><b>{currency(number(s.amount))}</b></div>)}</div> : <Empty text="As vendas cadastradas aparecerão aqui."/>}</section>
 
-            <section className="panel"><div className="panel-head"><div><h3>Pulso da loja <Flame size={18} className="flame"/></h3><p>Indicadores operacionais</p></div></div><div className="pulse-list"><Pulse icon={Package} label="Produtos cadastrados" value={String(data.products.length)}/><Pulse icon={ArrowDownRight} label="Produtos em estoque baixo" value={String(stockAlerts.length)}/><Pulse icon={ClipboardList} label="Orçamentos abertos" value={String(data.quotes.filter(x => ['draft','sent'].includes(String(x.status))).length)}/><Pulse icon={Wrench} label="Ordens em andamento" value={String(data.work_orders.filter(x => ['waiting','in_progress'].includes(String(x.status))).length)}/></div></section></div>
+            <section className="panel"><div className="panel-head"><div><h3>Pulso da loja <Flame size={18} className={filteredSales.length ? "ignition" : ""} aria-hidden="true"/></h3><p>Indicadores operacionais</p></div></div><div className="pulse-list"><Pulse icon={Package} label="Produtos cadastrados" value={String(data.products.length)}/><Pulse icon={ArrowDownRight} label="Produtos em estoque baixo" value={String(stockAlerts.length)}/><Pulse icon={ClipboardList} label="Orçamentos abertos" value={String(data.quotes.filter(x => ['draft','sent'].includes(String(x.status))).length)}/><Pulse icon={Wrench} label="Ordens em andamento" value={String(data.work_orders.filter(x => ['waiting','in_progress'].includes(String(x.status))).length)}/></div></section></div>
 
         </> : page === 'receivables' ? (orgId ? <ReceivablesPanel orgId={orgId} canReceive={can('sales','create')} onReceived={async()=>{await refreshAfterSale(orgId)}}/> : null) : page === 'inventory' ? (orgId ? <><div className="page-heading"><div><h1>Controle de estoque</h1><p>Controle por local, entradas, saídas e transferências</p></div></div><div className="ap-inventory-theme"><InventoryPanel orgId={orgId} products={data.products.map((p) => ({
   ...p,
@@ -1386,6 +1391,21 @@ const { data: saved, error } = await q.select('*').single()
 
           {['quotes','work_orders'].includes(page) && (operationLoading || operationErrors[page]) && <div className="notice">{operationLoading ? 'Carregando operações…' : operationErrors[page]}</div>}
           <style>{`.table-actions .ap-icon-action{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 34px!important;width:34px!important;min-width:34px!important;max-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;white-space:nowrap!important;line-height:1!important;cursor:pointer}.table-actions .ap-icon-action svg{display:block;flex-shrink:0}`}</style>
+          {page === 'goals' && can('dashboard') && monthlyGoal > 0 && (
+            <section className="panel goal-stages">
+              <GoalDial percent={goalPct} enabled />
+              <div>
+                <h3>Meta do mês · {currency(monthlyGoal)}</h3>
+                <p>Período do painel · {({today:'Hoje',month:'Este mês',year:'Este ano',all:'Todo o período'} as Record<string,string>)[period]}</p>
+                <ol>{[25,50,75,100].map(mark => (
+                  <li key={mark} data-reached={goalPct >= mark}>
+                    {goalPct >= mark ? <Flame className="ignition" aria-label="Atingido"/> : <Target aria-label="Pendente"/>}
+                    {mark}%
+                  </li>
+                ))}</ol>
+              </div>
+            </section>
+          )}
           <section className="panel table-panel"><div className="table-tools"><div className="list-title"><h3>Registros</h3>
             <span aria-live="polite">{search ? visibleRows.length+' de ' : ''}{data[page]?.length || 0}</span>
           </div><div className="search-box"><Search size={17}/><input value={search} onChange={e => setSearch(e.target.value)} aria-label="Pesquisar registros" placeholder={`Pesquisar em ${title.toLowerCase()}`}/>
@@ -1428,7 +1448,9 @@ const { data: saved, error } = await q.select('*').single()
 
     </div>
 
-    {celebrate && <div aria-hidden="true" className="ap-celebration">{Array.from({length:32},(_,i)=><span key={i} style={{left:`${(i*37)%100}%`,animationDelay:`${(i%7)*0.09}s`,background:['#ee7782','#ef7c86','#35e1cc','#ffc857'][i%4]}} />)}</div>}
+    {celebration > 0 && <div key={celebration}>
+      <div className="sale-toast" role="status"><Flame className="ignition" aria-hidden="true"/>Venda confirmada</div>
+      <div aria-hidden="true" className="ap-celebration">{Array.from({length:32},(_,i)=><span key={i} style={{left:`${(i*37)%100}%`,animationDelay:`${(i%7)*0.09}s`,background:['#ee364a','#ef7c86','#35e1cc','#ffc857'][i%4]}} />)}</div></div>}
     {paySale && <div className="modal-backdrop"><div className="modal" style={{maxWidth:650,padding:22}}><h2>Finalizar venda da OS</h2><p>Valor aprovado: <strong>{currency(number(paySale.amount))}</strong>. O caixa só será atualizado após a confirmação.</p>
       <label style={{display:'block',marginTop:10}}>Condição<select className="select" value={osInvoiceMode?'term':'immediate'} onChange={e=>setOsInvoiceMode(e.target.value==='term')}><option value="immediate">Recebimento imediato</option><option value="term">Faturar a prazo</option></select></label>{osInvoiceMode&&<div className="form-grid"><label>Vencimento *<input type="date" min={today()} value={osDueDate} onChange={e=>setOsDueDate(e.target.value)}/></label><label>Número da NF<input value={osInvoiceNumber} onChange={e=>setOsInvoiceNumber(e.target.value)}/></label></div>}<div className="form-grid">{!osInvoiceMode&&<label>Forma de pagamento<select className="select" value={payMethod} onChange={e=>{setPayMethod(e.target.value);setPayBrand('');setPayInstallments('1')}}><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="debit">Débito</option><option value="credit">Crédito</option></select></label>}
       {!osInvoiceMode&&['credit','debit'].includes(payMethod)&&<label>Bandeira<select className="select" value={payBrand} onChange={e=>setPayBrand(e.target.value)}><option value="">Selecione</option><option value="visa">Visa</option><option value="mastercard">Mastercard</option><option value="elo">Elo</option><option value="amex">Amex</option><option value="other">Outra</option></select></label>}
