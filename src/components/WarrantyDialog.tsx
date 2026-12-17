@@ -14,9 +14,9 @@ const initial: Draft = {
   guidance: 'Guarde este termo e o comprovante de compra. Em caso de problema, entre em contato com a loja.',
   accessories: []
 }
-const fieldStyle: React.CSSProperties = { background: '#1a1718', color: '#f7f6f6', border: '1px solid #514a4b', borderRadius: 8, padding: '11px 12px', width: '100%', minWidth: 0, boxSizing: 'border-box' }
-const panelStyle: React.CSSProperties = { background: '#1f1c1c', border: '1px solid #4d4748', borderRadius: 12, padding: 15, marginTop: 14 }
-const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, fontWeight: 600, color: '#d7d3d3' }
+const fieldStyle: React.CSSProperties = { background: 'var(--road)', color: 'var(--ink)', border: '1px solid var(--line)', borderRadius: 8, padding: '11px 12px', width: '100%', minWidth: 0, boxSizing: 'border-box' }
+const panelStyle: React.CSSProperties = { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 12, padding: 15, marginTop: 14 }
+const labelStyle: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 7, fontSize: 12, fontWeight: 600, color: 'var(--secondary)' }
 
 export default function WarrantyDialog({ organizationId, saleId, orderId, customer, vehicle, technician, finishedAt, onClose }: Props) {
   const storageKey = `auto-performance-warranty-${orderId || `sale-${saleId}`}`
@@ -89,18 +89,18 @@ export default function WarrantyDialog({ organizationId, saleId, orderId, custom
 
   const input = (name: keyof Omit<Draft, 'accessories'>, label: string, placeholder: string, required = false) => <label style={labelStyle}>{label}{required ? ' *' : ''}<input style={fieldStyle} value={draft[name]} onChange={e => change(name, e.target.value)} placeholder={placeholder} /></label>
   return <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-    <div className="modal" style={{ maxWidth: 800, maxHeight: '92vh', overflowY: 'auto' }}>
+    <div className="modal warranty" role="dialog" aria-label="Termo de garantia" style={{ maxWidth: 800, maxHeight: '92vh', overflowY: 'auto' }}>
       <div className="modal-head"><div><div className="eyebrow">DOCUMENTO DE ENTREGA</div><h2>Termo de garantia</h2></div><button className="icon-btn" onClick={onClose} aria-label="Fechar"><X size={21}/></button></div>
       <div style={{ padding: '10px 22px 22px' }}>
-        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>01 · Dados do atendimento</h3><div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
-          {([[orderId ? 'OS' : 'Venda', (orderId || saleId).slice(0,8)], ['Cliente', customer], ['Veículo', vehicle], ['Instalador', technician || 'Não informado']] as const).map(([label, value]) => <div key={label} style={{ ...fieldStyle, minHeight: 58 }}><span style={{ fontSize: 11, color: '#c2bcbd' }}>{label}</span><div style={{ marginTop: 5, overflowWrap: 'anywhere' }}>{value}</div></div>)}
+        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>01 · Dados do atendimento</h3><div className="warranty-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
+          {([[orderId ? 'OS' : 'Venda', (orderId || saleId).slice(0,8)], ['Cliente', customer], ['Veículo', vehicle], ['Instalador', technician || 'Não informado']] as const).map(([label, value]) => <div key={label} style={{ ...fieldStyle, minHeight: 58 }}><span style={{ fontSize: 11, color: 'var(--secondary)' }}>{label}</span><div style={{ marginTop: 5, overflowWrap: 'anywhere' }}>{value}</div></div>)}
         </div></div>
-        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>02 · Equipamento principal</h3><div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 }}>
+        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>02 · Equipamento principal</h3><div className="warranty-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 12 }}>
           {input('equipment', 'Equipamento / produto', 'Central multimídia', true)}{input('model', 'Marca / modelo', 'Ex.: Aikon / modelo')}{input('serial', 'Número de série', 'Número de série')}{input('term', 'Prazo de garantia', 'Ex.: 12 meses', true)}
         </div></div>
-        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>03 · Valores da venda</h3>{soldError?<p style={{color:'#ffb4b4'}}>{soldError}</p>:<><p>Total efetivo negociado: <strong>{soldTotal===null?'Carregando…':money(String(soldTotal))}</strong></p>{soldItems.map((i,n)=><p key={n}>{i.description} · {i.quantity} × {money(String(i.unit_price))}</p>)}</>}</div>
+        <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>03 · Valores da venda</h3>{soldError?<p style={{color:'var(--accent)'}}>{soldError}</p>:<><p>Total efetivo negociado: <strong>{soldTotal===null?'Carregando…':money(String(soldTotal))}</strong></p>{soldItems.map((i,n)=><p key={n}>{i.description} · {i.quantity} × {money(String(i.unit_price))}</p>)}</>}</div>
         <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>03A · Opcionais adicionais (informação manual)</h3>
-          {draft.accessories.map((a, i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) 100px 34px', gap: 8, marginBottom: 10, alignItems: 'end' }}>
+          {draft.accessories.map((a, i) => <div key={i} className="warranty-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) 100px 34px', gap: 8, marginBottom: 10, alignItems: 'end' }}>
             <label style={labelStyle}>Opcional<input style={fieldStyle} value={a.name} placeholder="Moldura / chicote" onChange={e => updateAccessory(i, 'name', e.target.value)}/></label>
             <label style={labelStyle}>Modelo<input style={fieldStyle} value={a.model} placeholder="Compatibilidade" onChange={e => updateAccessory(i, 'model', e.target.value)}/></label>
             <label style={labelStyle}>Valor (R$)<input style={fieldStyle} type="number" min="0" step="0.01" value={a.price} placeholder="0,00" onChange={e => updateAccessory(i, 'price', e.target.value)}/></label>
@@ -111,11 +111,11 @@ export default function WarrantyDialog({ organizationId, saleId, orderId, custom
         </div>
         <div style={panelStyle}><h3 style={{ margin: '0 0 12px' }}>04 · Condições da garantia</h3>
           {([['coverage', 'Cobertura'], ['exclusions', 'Exclusões e limitações'], ['guidance', 'Orientações ao cliente']] as const).map(([key, label], i) => <label key={key} style={{ ...labelStyle, marginBottom: 12 }}><span>{String(i + 2).padStart(2, '0')} · {label}</span><textarea style={{ ...fieldStyle, resize: 'vertical', fontFamily: 'inherit' }} rows={3} value={draft[key]} onChange={e => change(key, e.target.value)}/></label>)}
-          <p style={{ fontSize: 12, color: '#c6c1c1', margin: 0 }}>O prazo é preenchido na seção 02. Confirme as condições com a loja; o termo não elimina a garantia legal.</p>
+          <p style={{ fontSize: 12, color: 'var(--secondary)', margin: 0 }}>O prazo é preenchido na seção 02. Confirme as condições com a loja; o termo não elimina a garantia legal.</p>
         </div>
         <p style={{ fontSize: 12, opacity: .85, marginTop: 12 }}>Os dados são salvos no Supabase antes de imprimir. Use Imprimir / Salvar PDF para guardar uma cópia.</p>
       </div>
-      {persistError&&<p style={{color:'#ffb4b4',padding:12}}>Falha de sincronização: {persistError}</p>}{persisted&&<p style={{padding:12}}>Garantia sincronizada com Supabase.</p>}<div className="modal-actions"><button type="button" className="outline-btn" onClick={onClose}>Fechar</button><button type="button" className="outline-btn" onClick={()=>void saveWarranty()}>Salvar garantia</button><button type="button" className="primary-btn" onClick={print}><Printer size={17}/> Imprimir / Salvar PDF</button></div>
+      {persistError&&<p style={{color:'var(--accent)',padding:12}}>Falha de sincronização: {persistError}</p>}{persisted&&<p style={{padding:12}}>Garantia sincronizada com Supabase.</p>}<div className="modal-actions"><button type="button" className="outline-btn" onClick={onClose}>Fechar</button><button type="button" className="outline-btn" onClick={()=>void saveWarranty()}>Salvar garantia</button><button type="button" className="primary-btn" onClick={print}><Printer size={17}/> Imprimir / Salvar PDF</button></div>
     </div>
   </div>
 }

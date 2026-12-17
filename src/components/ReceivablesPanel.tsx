@@ -15,11 +15,13 @@ export default function ReceivablesPanel({orgId,onReceived,canReceive}:{orgId:st
  const [customers,setCustomers]=useState<Customer[]>([])
  const [items,setItems]=useState<Item[]>([])
  const [error,setError]=useState('')
+ const [loading,setLoading]=useState(true)
  const [busy,setBusy]=useState(false)
  const [expanded,setExpanded]=useState<string|null>(null)
  const [amount,setAmount]=useState('')
  const [method,setMethod]=useState('pix')
  const load=useCallback(async()=>{
+  setLoading(true)
   const [a,b,c,d,e]=await Promise.all([
    supabase.from('ap_receivables').select('*').eq('organization_id',orgId).order('due_date'),
    supabase.from('ap_receivable_receipts').select('receivable_id,payment_id,payments(amount,method,paid_at)').eq('organization_id',orgId),
@@ -27,6 +29,7 @@ export default function ReceivablesPanel({orgId,onReceived,canReceive}:{orgId:st
    supabase.from('customers').select('id,name,phone,document,email').eq('organization_id',orgId),
    supabase.from('sale_items').select('sale_id,description,quantity,unit_price').eq('organization_id',orgId)
   ])
+  setLoading(false)
   const err=[a,b,c,d,e].find(x=>x.error)?.error
   if(err){setError(err.message);return}
   setRows((a.data||[]) as Receivable[])
@@ -63,9 +66,9 @@ export default function ReceivablesPanel({orgId,onReceived,canReceive}:{orgId:st
   <div className="page-heading"><div><h1>Contas a receber</h1><p>Vendas faturadas, vencimentos e recebimentos reais</p></div><button className="outline-btn" onClick={()=>void load()}>Atualizar</button></div>
   {error&&<div className="notice">Não foi possível consultar contas a receber: {error}</div>}
   <div className="module-stats collections"><div className="stat-block"><small>Saldo em aberto</small><strong>{brl(rows.reduce((n,r)=>n+balance(r),0))}</strong></div><div className="stat-block"><small>Vencidas</small><strong>{rows.filter(r=>balance(r)>0&&r.due_date<localDay()).length}</strong></div><div className="stat-block"><small>Vencendo em até 5 dias (inclui atrasadas)</small><strong>{dueSoon.length}</strong></div></div>
-  <section className="panel" style={{padding:18}}>{rows.length===0?<p>Nenhuma venda a prazo cadastrada.</p>:rows.map(r=>{
+  <section className="panel invoices" aria-busy={loading || busy}>{loading && !rows.length ? <div role="status" className="loading-rows" aria-label="Carregando cobranças"><i/><i/><i/></div> : rows.length===0?<div className="empty-state"><strong>Nenhuma venda a prazo cadastrada.</strong><p>As cobranças serão exibidas por ordem de vencimento.</p></div>:rows.map(r=>{
    const sale=sales.find(s=>s.id===r.sale_id);const customer=customers.find(c=>c.id===sale?.customer_id)
-   return <div key={r.id} style={{padding:'16px 0',borderBottom:'1px solid #7a757644'}}>
+   return <div key={r.id} className="invoice" data-expanded={expanded===r.id}>
     <div style={{display:'flex',gap:14,justifyContent:'space-between',flexWrap:'wrap',alignItems:'center'}}><div><strong>{customer?.name||'Cliente não encontrado'}</strong><p>Venda {r.sale_id.slice(0,8)} · NF {r.invoice_number||'não informada'} · Vencimento {r.due_date.split('-').reverse().join('/')}</p><small>{customer?.document||'Sem CPF/CNPJ'} · {customer?.email||'Sem e-mail'}</small></div><div><strong>{brl(balance(r))}</strong><p><span className="invoice-status" data-status={status(r)}>{status(r)}</span> · Total {brl(Number(r.amount))}</p></div><div style={{display:'flex',gap:8,flexWrap:'wrap'}}><button className="outline-btn" onClick={()=>{setExpanded(expanded===r.id?null:r.id);setAmount(String(balance(r).toFixed(2)))}}>{expanded===r.id?'Fechar':'Detalhes / receber'}</button>{balance(r)>0&&<button className="outline-btn" onClick={()=>whatsapp(r)}>Cobrar no WhatsApp</button>}</div></div>
     {expanded===r.id&&<div style={{marginTop:14}}><h4>Itens vendidos</h4>{items.filter(i=>i.sale_id===r.sale_id).map((i,n)=><p key={n}>{i.description} · {i.quantity} × {brl(Number(i.unit_price))} = {brl(Number(i.quantity)*Number(i.unit_price))}</p>)}<p>Desconto: {brl(Number(sale?.discount||0))}</p><h4>Histórico de recebimentos</h4>{receipts.filter(x=>x.receivable_id===r.id).map(x=><p key={x.payment_id}>{x.payments?.paid_at?.slice(0,10)} · {x.payments?.method} · {brl(Number(x.payments?.amount||0))}</p>)}{paid(r.id)===0&&<p>Nenhum recebimento registrado.</p>}
      {canReceive&&balance(r)>0&&<div className="form-grid" style={{marginTop:10}}><label>Valor recebido<input type="number" min="0.01" step="0.01" max={balance(r)} value={amount} onChange={e=>setAmount(e.target.value)}/></label><label>Forma de recebimento<select className="select" value={method} onChange={e=>setMethod(e.target.value)}><option value="pix">PIX</option><option value="cash">Dinheiro</option><option value="debit_card">Débito</option><option value="credit_card">Crédito</option></select></label><button className="primary-btn" disabled={busy} onClick={()=>void receive(r)}>{busy?'Processando…':'Confirmar recebimento'}</button></div>}

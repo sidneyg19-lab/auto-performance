@@ -584,3 +584,134 @@ html[data-ap-theme=light] {
   #root .topbar .ap-theme-toggle {padding:7px;width:34px}
   #root .topbar .top-left {gap:0}
 }
+
+/* Operational workspaces */
+#root .app-shell .table-panel {padding:0;overflow:hidden}
+#root .table-tools {padding:14px 18px;margin:0}
+#root .table-tools h3 {font-size:16px}
+#root .table-panel .search-box:focus-within {box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+#root .table-panel .search-box input {outline:none}
+#root .table-panel table {border-spacing:0;min-width:100%;table-layout:auto}
+#root .table-panel th {font-size:11px;letter-spacing:.01em;text-transform:none;padding:12px}
+#root .table-panel td {line-height:1.45;padding:10px 12px;overflow-wrap:anywhere}
+#root .table-panel td:is([data-field=amount],[data-field=price],[data-field=cost]) {white-space:nowrap}
+#root .table-panel td:first-child {min-width:128px}
+#root .table-panel tbody tr {transition:background-color .14s}
+#root .table-panel tbody tr:focus-within {background:var(--raised)}
+#root .table-panel :is(td,th):first-child {padding-left:18px}
+#root .table-panel :is(td,th):last-child {padding-right:18px}
+#root .table-panel .ap-icon-action {
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 34px;
+  width:34px;height:34px;min-width:34px;padding:0;line-height:1;
+  background:var(--raised);border-radius:9px;color:var(--secondary);
+}
+#root .table-panel .delete-btn {color:var(--accent);background:transparent}
+#root .table-panel .ap-icon-action:hover {color:var(--ink);box-shadow:inset 0 0 0 1px var(--secondary)}
+#root .table-panel .delete-btn:hover {background:var(--race);color:white}
+#root .pager {padding:12px 18px;font-size:13px;color:var(--secondary)}
+#root .pager button {font-size:16px}
+.initial,.product-icon {vertical-align:middle;margin-right:9px;color:var(--secondary)}
+.initial {
+  display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  background:var(--raised);font-size:12px;flex-shrink:0;
+}
+.license-plate {
+  padding:4px 7px;display:inline-block;white-space:nowrap;border:1px solid var(--line);
+  border-radius:5px;border-top:3px solid var(--trace);font-family:ui-monospace,monospace;font-weight:700;
+}
+.state-tag {
+  display:inline-flex;align-items:center;gap:6px;color:var(--secondary);font:600 11px 'Inter Variable',sans-serif;
+  padding:5px 8px;border-radius:8px;background:color-mix(in srgb,currentColor 9%,transparent);
+}
+.state-tag::before {content:'';display:block;width:6px;height:6px;border-radius:50%;background:currentColor}
+.state-tag:is([data-state=finished],[data-state=completed],[data-state=approved],[data-state=paid],[data-state=normal]) {color:var(--positive)}
+.state-tag:is([data-state=cancelled],[data-state=empty],[data-state=rejected]) {color:var(--accent)}
+.state-tag:is([data-state=low],[data-state=pending],[data-state=waiting]) {color:var(--warning)}
+.state-tag[data-state=in_progress] {color:var(--trace)}
+#root .table-panel small.state-tag {display:flex;width:fit-content;margin-top:4px}
+#root .table-panel .empty-state {padding:48px 16px}
+#root .empty-state svg {box-sizing:content-box;padding:13px;background:var(--raised);border-radius:15px}
+#root .empty-state strong {color:var(--ink);font:750 16px var(--title)}
+#root .empty-state p {color:var(--secondary);font-size:13px}
+.loading-rows {display:grid;padding:20px;gap:16px}
+.loading-rows i {height:28px;border-radius:7px;background:var(--raised)}
+.loading-rows i:nth-child(2) {width:83%;animation-delay:.14s}
+.loading-rows i:last-child {width:66%;animation-delay:.28s}
+#root .modal-backdrop {overflow:auto}
+#root .modal :is(input,textarea,select):focus {border-color:var(--accent)}
+#root .modal :is(.modal-head,.modal-actions) {background:var(--panel)}
+#root .modal .required {color:var(--accent)}
+#root .record-dialog .modal-actions {box-shadow:0 -5px 12px #00000008}
+#root .modal .modal-actions[aria-busy=true] .primary-btn::before {
+  content:'';display:inline-block;border:2px solid currentColor;border-right-color:transparent;
+  border-radius:50%;height:13px;width:13px;
+}
+#root .app-shell .warranty {width:min(800px,100%);background:var(--road);scroll-padding:90px 0}
+.warranty .modal-head,.warranty .modal-actions {position:sticky;z-index:1}
+.warranty .modal-head {top:0}
+.warranty .modal-actions {bottom:0;flex-wrap:wrap}
+.warranty h3 {font-size:16px}
+#root .ap-detail-drawer {background:var(--road);color:var(--ink)}
+#root .ap-detail-section,#root .ap-detail-total {background:var(--panel);border:1px solid var(--line);color:var(--ink)}
+#root .ap-detail-total {border-left:4px solid var(--race)}
+#root :is(.ap-detail-line span,.ap-detail-hint,.ap-detail-total small,.ap-detail-total span) {color:var(--secondary)}
+#root .ap-detail-line {border-color:var(--line)}
+#root .app-shell .invoices {padding:12px}
+.invoice {padding:16px 14px;border-radius:12px;overflow-wrap:anywhere}
+.invoice+.invoice {border-top:1px solid var(--line)}
+.invoice[data-expanded=true] {background:var(--road)}
+.invoice :is(p,small) {color:var(--secondary);font-size:13px;line-height:1.55}
+.invoice h4 {margin:18px 0 8px}
+#root .ap-inventory .ap-stock-table td {color:var(--secondary)}
+#root .ap-stock-table td:first-child {color:var(--ink);font-weight:650}
+#root .ap-stock-table tbody tr:hover {background:var(--raised)}
+#root .ap-inventory-grid .primary-btn {align-self:end}
+#root .hr-page .hr-tabs {flex-wrap:wrap;background:var(--road);border-color:var(--line)}
+#root .hr-tabs button {color:var(--secondary);background:var(--road)}
+#root .hr-tabs button.active {background:var(--raised);color:var(--ink);box-shadow:inset 0 -2px var(--race)}
+#root .hr-page .hr-avatar {background:var(--raised);color:var(--accent)}
+#root .hr-page .hr-info label {color:var(--secondary)}
+#root .settings-panel .form-grid label {color:var(--secondary)}
+#root .settings-panel .form-grid input {border-color:var(--line);padding:10px}
+#root .settings-panel .form-grid input:focus {border-color:var(--accent)}
+#root .goal-stages li {display:grid;grid-template-columns:auto auto;justify-content:center;gap:6px;align-items:center}
+.goal-stages li span {grid-column:1/-1;text-align:center;color:var(--secondary);font-size:11px}
+.goal-stages li[data-reached=true] {background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+#root .sale-toast {border-radius:16px;overflow:hidden;padding:10px 14px}
+.finish-flag {display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--raised)}
+#root .sale-toast>svg {color:var(--positive)}
+#root .sale-toast::after {content:'';position:absolute;bottom:0;left:0;width:100%;height:3px;background:var(--race);transform-origin:left}
+#root .ap-celebration {height:28vh;mask-image:linear-gradient(black 30%,transparent)}
+#root .ap-celebration span {width:5px;height:12px}
+@media(prefers-reduced-motion:no-preference) {
+  .loading-rows i {animation:breathe .8s ease-in-out infinite alternate}
+  .modal-actions[aria-busy=true] .primary-btn::before {animation:rotate-ring .7s linear infinite}
+  @keyframes rotate-ring {to{transform:rotate(360deg)}}
+  .sale-toast {animation:finish .24s ease-out}
+  .sale-toast::after {animation:elapsed 2.3s linear forwards}
+  @keyframes finish {from{opacity:0;transform:translate(-50%,16px)}}
+  @keyframes elapsed {to{transform:scaleX(0)}}
+  #root .ignition {animation:ignite .4s ease-in-out alternate 5}
+  .goal-stages li:nth-child(even) .ignition {animation-delay:.22s}
+  #root .ap-celebration span {animation:race-flags 1.25s ease-out both}
+  @keyframes race-flags {to{transform:translate(14px,32vh) rotate(340deg)}}
+  .finder[open],.content>.table-panel,.hr-page,.settings-panel,.invoices {animation:enter-section .18s ease-out}
+}
+@media(max-width:700px) {
+  #root .table-panel .table-scroll {padding:0 12px}
+  #root .table-panel .table-tools {padding:14px}
+  #root .table-panel tbody td {padding:0;min-width:0;white-space:normal}
+  #root .table-panel tbody td:first-child {justify-content:flex-start;flex-wrap:wrap;gap:6px}
+  #root .table-panel .table-actions {gap:5px!important}
+  #root .table-panel .table-actions .ap-icon-action {flex-basis:38px!important;width:38px!important;height:38px!important}
+  #root .table-panel .pager {padding:12px}
+  #root .table-panel .pager>div {gap:7px!important}
+  .warranty-grid {grid-template-columns:1fr!important}
+  #root .warranty .modal-actions {padding:10px}
+  #root .warranty .modal-head {padding:14px}
+  #root .warranty .modal-actions button {flex:1;padding:9px}
+  #root .goal-stages li {grid-template-columns:1fr;justify-items:center;padding:10px 2px}
+  #root .hr-layout>* {min-width:0}
+  #root .hr-tabs {display:flex}
+  #root .hr-tabs button {flex:1}
+}

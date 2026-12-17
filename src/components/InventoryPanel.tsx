@@ -276,7 +276,7 @@ export default function InventoryPanel({
   }
 
   return (
-    <section className="panel ap-inventory">
+    <section className="panel ap-inventory" aria-busy={loading}>
       <div className="panel-head">
         <div>
           <h3>Locais e movimentações</h3>
@@ -318,7 +318,7 @@ export default function InventoryPanel({
             borderRadius: 10,
             background: 'rgba(16, 185, 129, 0.12)',
             border: '1px solid rgba(16, 185, 129, 0.35)',
-            color: '#34d399'
+            color: 'var(--positive)'
           }}
         >
           ✓ {success}
@@ -481,7 +481,7 @@ export default function InventoryPanel({
 
                     <td>{total(p.id)}</td>
                     <td>{p.minimum ?? 0}</td>
-                    <td>{total(p.id) <= 0 ? 'Sem estoque' : Number(p.minimum || 0) > 0 && total(p.id) <= Number(p.minimum) ? 'Estoque baixo' : 'Normal'}</td>
+                    <td><span className="state-tag" data-state={total(p.id) <= 0 ? "empty" : Number(p.minimum || 0) > 0 && total(p.id) <= Number(p.minimum) ? "low" : "normal"}>{total(p.id) <= 0 ? 'Sem estoque' : Number(p.minimum || 0) > 0 && total(p.id) <= Number(p.minimum) ? 'Estoque baixo' : 'Normal'}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -547,8 +547,8 @@ export default function InventoryPanel({
                     style={{
                       color:
                         m.quantity_delta > 0
-                          ? '#34d399'
-                          : '#fb7185'
+                          ? 'var(--positive)'
+                          : 'var(--accent)'
                     }}
                   >
                     {m.quantity_delta > 0 ? '+' : ''}
